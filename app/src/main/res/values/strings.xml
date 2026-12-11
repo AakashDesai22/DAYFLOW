@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">DAYFLOW</string>
+    <string name="widget_small_name">DAYFLOW Progress (Small)</string>
+    <string name="widget_small_description">Today\'s date, completed/total count, and progress indicator.</string>
+    <string name="widget_medium_name">DAYFLOW Today List (Medium)</string>
+    <string name="widget_medium_description">Interactive list of today\'s tasks with quick completion.</string>
+    <string name="widget_large_name">DAYFLOW Daily Agenda (Large)</string>
+    <string name="widget_large_description">Full agenda with priority dots, upcoming tasks, and Quick Add.</string>
+</resources>
