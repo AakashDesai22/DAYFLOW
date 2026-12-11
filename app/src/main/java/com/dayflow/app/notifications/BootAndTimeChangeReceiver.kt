@@ -3,6 +3,7 @@ package com.dayflow.app.notifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.dayflow.app.data.repository.TaskRepository
 import com.dayflow.app.widget.WidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
@@ -31,6 +32,7 @@ class BootAndTimeChangeReceiver : BroadcastReceiver() {
         )
         if (action !in supported) return
 
+        Log.i(ReminderScheduler.TAG, "BootAndTimeChangeReceiver.onReceive action=$action")
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
@@ -38,6 +40,8 @@ class BootAndTimeChangeReceiver : BroadcastReceiver() {
                 reminderScheduler.restoreAllFutureReminders()
                 summaryWorkScheduler.rescheduleAll()
                 widgetUpdater.refreshAllWidgets()
+            } catch (e: Exception) {
+                Log.e(ReminderScheduler.TAG, "Error handling $action", e)
             } finally {
                 pendingResult.finish()
             }

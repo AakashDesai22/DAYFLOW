@@ -4,11 +4,14 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.data.preferences.UserPreferences
 import com.dayflow.app.data.preferences.UserPreferencesDataStore
 import com.dayflow.app.data.repository.BackupPayload
 import com.dayflow.app.data.repository.BackupRepository
+import com.dayflow.app.data.repository.TaskRepository
 import com.dayflow.app.domain.model.ThemeMode
+import com.dayflow.app.notifications.NotificationHelper
 import com.dayflow.app.notifications.SummaryWorkScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -24,6 +27,7 @@ import javax.inject.Inject
 
 data class ProfileUiState(
     val preferences: UserPreferences = UserPreferences(),
+    val pendingReminderCount: Int = 0,
     val pendingRestorePayload: BackupPayload? = null,
     val statusMessage: String? = null
 )
@@ -33,7 +37,9 @@ class ProfileViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferencesDataStore: UserPreferencesDataStore,
     private val summaryWorkScheduler: SummaryWorkScheduler,
-    private val backupRepository: BackupRepository
+    private val backupRepository: BackupRepository,
+    private val taskRepository: TaskRepository,
+    private val notificationHelper: NotificationHelper
 ) : ViewModel() {
 
     private val pendingRestoreFlow = MutableStateFlow<BackupPayload?>(null)
@@ -41,11 +47,13 @@ class ProfileViewModel @Inject constructor(
 
     val uiState: StateFlow<ProfileUiState> = combine(
         preferencesDataStore.preferencesFlow,
+        taskRepository.observePendingReminderCount(),
         pendingRestoreFlow,
         statusMessageFlow
-    ) { prefs, pendingRestore, status ->
+    ) { prefs, pendingReminders, pendingRestore, status ->
         ProfileUiState(
             preferences = prefs,
+            pendingReminderCount = pendingReminders,
             pendingRestorePayload = pendingRestore,
             statusMessage = status
         )
@@ -147,6 +155,22 @@ class ProfileViewModel @Inject constructor(
 
     fun dismissRestoreDialog() {
         pendingRestoreFlow.value = null
+    }
+
+    fun sendTestNotificationNow() {
+        val sent = notificationHelper.showTestNotificationNow()
+        statusMessageFlow.value = if (sent) {
+            "Test notification sent."
+        } else {
+            "Notification permission is not granted."
+        }
+    }
+
+    fun scheduleTestReminderInOneMinute() {
+        viewModelScope.launch {
+            val triggerAt = taskRepository.scheduleTestReminderInOneMinute()
+            statusMessageFlow.value = "Scheduled 1-min test alarm for ${DateTimeUtils.formatTimestamp(triggerAt)}"
+        }
     }
 
     fun clearStatusMessage() {

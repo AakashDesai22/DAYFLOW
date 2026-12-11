@@ -1,5 +1,6 @@
 package com.dayflow.app.data.repository
 
+import android.util.Log
 import androidx.room.withTransaction
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.data.local.DayflowDatabase
@@ -10,8 +11,10 @@ import com.dayflow.app.data.local.entity.ReminderEntity
 import com.dayflow.app.data.local.entity.SubtaskEntity
 import com.dayflow.app.data.local.entity.TaskEntity
 import com.dayflow.app.domain.model.ReminderType
+import com.dayflow.app.domain.model.TaskPriority
 import com.dayflow.app.domain.model.TaskStatus
 import com.dayflow.app.domain.model.TaskWithDetails
+import com.dayflow.app.notifications.NotificationHelper
 import com.dayflow.app.notifications.ReminderScheduler
 import com.dayflow.app.widget.WidgetUpdater
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +38,7 @@ class TaskRepository @Inject constructor(
     private val reminderDao: ReminderDao,
     private val categoryRepository: CategoryRepository,
     private val reminderScheduler: ReminderScheduler,
+    private val notificationHelper: NotificationHelper,
     private val widgetUpdater: WidgetUpdater
 ) {
     fun observeAllTasks(): Flow<List<TaskWithDetails>> = taskDao.observeAllTasksWithDetails()
@@ -45,6 +49,9 @@ class TaskRepository @Inject constructor(
         taskDao.observeTasksInRange(startDate, endDate)
 
     fun observeTaskById(taskId: Long): Flow<TaskWithDetails?> = taskDao.observeTaskById(taskId)
+
+    fun observePendingReminderCount(): Flow<Int> =
+        reminderDao.observePendingReminderCount(System.currentTimeMillis() - ReminderScheduler.GRACE_PAST_WINDOW_MS)
 
     suspend fun getTaskWithDetails(taskId: Long): TaskWithDetails? = taskDao.getTaskWithDetailsById(taskId)
 
@@ -77,7 +84,6 @@ class TaskRepository @Inject constructor(
                 normalizedTask.id
             }
 
-            // Preserve completion state of matching subtask titles when editing
             val existingByTitle = existingSubtasks.associateBy { it.title }
             subtaskDao.deleteSubtasksForTask(taskId)
             val subtaskEntities = subtasks
@@ -100,11 +106,16 @@ class TaskRepository @Inject constructor(
                 taskId = taskId,
                 scheduledDate = normalizedTask.scheduledDate,
                 startTime = normalizedTask.startTime,
-                drafts = reminderDrafts
+                drafts = reminderDrafts,
+                nowMillis = now
             )
             if (reminders.isNotEmpty()) {
                 reminderDao.insertReminders(reminders)
             }
+            Log.i(
+                ReminderScheduler.TAG,
+                "Saved taskId=$taskId title='${normalizedTask.title}' remindersCreated=${reminders.size}"
+            )
             taskId
         }
 
@@ -133,7 +144,11 @@ class TaskRepository @Inject constructor(
         return saveTask(task = task, subtasks = emptyList(), reminderDrafts = drafts)
     }
 
-    suspend fun setTaskStatus(taskId: Long, newStatus: TaskStatus) {
+    suspend fun setTaskStatus(
+        taskId: Long,
+        newStatus: TaskStatus,
+        syncWidgetNow: Boolean = false
+    ) {
         val existing = taskDao.getTaskWithDetailsById(taskId) ?: return
         val now = System.currentTimeMillis()
         val updated = existing.task.copy(
@@ -174,7 +189,8 @@ class TaskRepository @Inject constructor(
                         taskId = newId,
                         scheduledDate = nextDate,
                         startTime = nextTask.startTime,
-                        drafts = nextDrafts
+                        drafts = nextDrafts,
+                        nowMillis = now
                     )
                     if (nextReminders.isNotEmpty()) {
                         reminderDao.insertReminders(nextReminders)
@@ -186,21 +202,27 @@ class TaskRepository @Inject constructor(
 
         if (newStatus == TaskStatus.COMPLETED || newStatus == TaskStatus.CANCELLED) {
             reminderScheduler.cancelRemindersForTask(taskId)
+            existing.reminders.forEach { notificationHelper.cancelNotification(it.notificationId) }
         } else {
             reminderScheduler.scheduleRemindersForTask(taskId)
         }
         spawnedNextTaskId?.let { reminderScheduler.scheduleRemindersForTask(it) }
-        widgetUpdater.refreshAllWidgetsAsync()
+
+        if (syncWidgetNow) {
+            widgetUpdater.refreshAllWidgets()
+        } else {
+            widgetUpdater.refreshAllWidgetsAsync()
+        }
     }
 
-    suspend fun toggleTaskCompletion(taskId: Long) {
+    suspend fun toggleTaskCompletion(taskId: Long, syncWidgetNow: Boolean = false) {
         val task = taskDao.getTaskById(taskId) ?: return
         val nextStatus = if (task.status == TaskStatus.COMPLETED) {
             if (task.scheduledDate.isBefore(LocalDate.now())) TaskStatus.OVERDUE else TaskStatus.PENDING
         } else {
             TaskStatus.COMPLETED
         }
-        setTaskStatus(taskId, nextStatus)
+        setTaskStatus(taskId, nextStatus, syncWidgetNow = syncWidgetNow)
     }
 
     suspend fun rescheduleTask(
@@ -213,7 +235,6 @@ class TaskRepository @Inject constructor(
         val oldTask = details.task
         val now = System.currentTimeMillis()
 
-        // Preserve completed/cancelled status history; update overdue/pending appropriately
         val newStatus = when (oldTask.status) {
             TaskStatus.COMPLETED, TaskStatus.CANCELLED -> oldTask.status
             else -> if (newDate.isBefore(LocalDate.now())) TaskStatus.OVERDUE else TaskStatus.PENDING
@@ -255,7 +276,7 @@ class TaskRepository @Inject constructor(
                         reminderType = oldReminder.reminderType,
                         isEnabled = oldReminder.isEnabled,
                         notificationId = generateNotificationId(taskId, index),
-                        hasFired = recalculatedMillis <= now
+                        hasFired = isPastReminder(recalculatedMillis, now)
                     )
                 }
                 reminderDao.insertReminders(updatedReminders)
@@ -290,7 +311,9 @@ class TaskRepository @Inject constructor(
     }
 
     suspend fun deleteTask(taskId: Long) {
+        val existing = reminderDao.getRemindersForTask(taskId)
         reminderScheduler.cancelRemindersForTask(taskId)
+        existing.forEach { notificationHelper.cancelNotification(it.notificationId) }
         taskDao.deleteTaskById(taskId)
         widgetUpdater.refreshAllWidgetsAsync()
     }
@@ -329,9 +352,7 @@ class TaskRepository @Inject constructor(
     suspend fun scheduleSnooze(taskId: Long, snoozeMinutes: Long = 15L) {
         val now = System.currentTimeMillis()
         val snoozeTime = now + Duration.ofMinutes(snoozeMinutes).toMillis()
-        val existing = reminderDao.getRemindersForTask(taskId)
-        val nextIndex = (existing.size + 10).coerceAtLeast(10)
-        val notificationId = generateNotificationId(taskId, nextIndex) + ((now / 1000L) % 1000).toInt()
+        val notificationId = nextDynamicNotificationId(reminderDao.getMaxNotificationId())
         val snoozeEntity = ReminderEntity(
             taskId = taskId,
             reminderDateTime = snoozeTime,
@@ -341,7 +362,33 @@ class TaskRepository @Inject constructor(
             hasFired = false
         )
         val insertedId = reminderDao.insertReminder(snoozeEntity)
+        Log.i(ReminderScheduler.TAG, "Inserted snooze reminderId=$insertedId taskId=$taskId notifId=$notificationId")
         reminderScheduler.scheduleReminder(snoozeEntity.copy(id = insertedId))
+    }
+
+    suspend fun scheduleTestReminderInOneMinute(): Long {
+        val triggerAt = System.currentTimeMillis() + 60_000L
+        val targetDateTime = DateTimeUtils.toLocalDateTime(triggerAt)
+        val task = TaskEntity(
+            title = "DAYFLOW 1-Min Reminder Test",
+            description = "Scheduled diagnostic alarm test",
+            scheduledDate = targetDateTime.toLocalDate(),
+            startTime = targetDateTime.toLocalTime().withSecond(0),
+            priority = TaskPriority.HIGH,
+            categoryId = 1L
+        )
+        saveTask(
+            task = task,
+            subtasks = emptyList(),
+            reminderDrafts = listOf(
+                ReminderDraft(
+                    type = ReminderType.CUSTOM,
+                    customDateTimeMillis = triggerAt,
+                    isEnabled = true
+                )
+            )
+        )
+        return triggerAt
     }
 
     private fun computeStatusForDate(requested: TaskStatus, date: LocalDate): TaskStatus {
@@ -353,32 +400,54 @@ class TaskRepository @Inject constructor(
         }
     }
 
-    private fun buildReminderEntities(
-        taskId: Long,
-        scheduledDate: LocalDate,
-        startTime: LocalTime?,
-        drafts: List<ReminderDraft>
-    ): List<ReminderEntity> {
-        val anchorTime = startTime ?: LocalTime.of(9, 0)
-        val anchorMillis = DateTimeUtils.toEpochMillis(scheduledDate, anchorTime)
-        val now = System.currentTimeMillis()
-        return drafts.mapIndexedNotNull { index, draft ->
-            val triggerMillis = when (draft.type) {
-                ReminderType.CUSTOM, ReminderType.SNOOZED -> draft.customDateTimeMillis ?: return@mapIndexedNotNull null
-                else -> anchorMillis - Duration.ofMinutes(draft.type.offsetMinutes).toMillis()
+    companion object {
+        fun computeReminderTriggerMillis(
+            scheduledDate: LocalDate,
+            startTime: LocalTime?,
+            draft: ReminderDraft
+        ): Long? {
+            return when (draft.type) {
+                ReminderType.CUSTOM, ReminderType.SNOOZED -> draft.customDateTimeMillis
+                else -> {
+                    val anchorTime = startTime ?: LocalTime.of(9, 0)
+                    val anchorMillis = DateTimeUtils.toEpochMillis(scheduledDate, anchorTime)
+                    anchorMillis - Duration.ofMinutes(draft.type.offsetMinutes).toMillis()
+                }
             }
-            ReminderEntity(
-                taskId = taskId,
-                reminderDateTime = triggerMillis,
-                reminderType = draft.type,
-                isEnabled = draft.isEnabled,
-                notificationId = generateNotificationId(taskId, index),
-                hasFired = triggerMillis <= now
-            )
         }
-    }
 
-    private fun generateNotificationId(taskId: Long, index: Int): Int {
-        return ((taskId * 100L + index) % Int.MAX_VALUE).toInt().coerceAtLeast(1)
+        fun isPastReminder(triggerMillis: Long, nowMillis: Long): Boolean {
+            return triggerMillis < nowMillis - ReminderScheduler.GRACE_PAST_WINDOW_MS
+        }
+
+        fun buildReminderEntities(
+            taskId: Long,
+            scheduledDate: LocalDate,
+            startTime: LocalTime?,
+            drafts: List<ReminderDraft>,
+            nowMillis: Long = System.currentTimeMillis()
+        ): List<ReminderEntity> {
+            return drafts.mapIndexedNotNull { index, draft ->
+                val triggerMillis = computeReminderTriggerMillis(scheduledDate, startTime, draft)
+                    ?: return@mapIndexedNotNull null
+                ReminderEntity(
+                    taskId = taskId,
+                    reminderDateTime = triggerMillis,
+                    reminderType = draft.type,
+                    isEnabled = draft.isEnabled,
+                    notificationId = generateNotificationId(taskId, index),
+                    hasFired = isPastReminder(triggerMillis, nowMillis)
+                )
+            }
+        }
+
+        fun generateNotificationId(taskId: Long, index: Int): Int {
+            return ((taskId * 10_000L + index) % 900_000_000L).toInt().coerceAtLeast(1)
+        }
+
+        fun nextDynamicNotificationId(currentMax: Int?): Int {
+            val base = 1_000_000_000
+            return maxOf(base, (currentMax ?: base) + 1)
+        }
     }
 }

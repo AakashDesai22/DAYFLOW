@@ -3,9 +3,18 @@ package com.dayflow.app.ui.navigation
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -13,22 +22,22 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.NoteAlt
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -38,7 +47,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dayflow.app.core.designsystem.DayflowGlassBackground
 import com.dayflow.app.core.designsystem.DayflowTheme
+import com.dayflow.app.core.designsystem.GlassNavItem
+import com.dayflow.app.core.designsystem.GlassNavigationBar
+import com.dayflow.app.core.designsystem.LocalDayflowColors
 import com.dayflow.app.core.util.PermissionHelper
 import com.dayflow.app.domain.model.TaskWithDetails
 import com.dayflow.app.ui.MainViewModel
@@ -114,7 +127,6 @@ fun DayflowApp(
         }
     }
 
-    // Handle deep links from notifications and home-screen widgets
     LaunchedEffect(launchRequest.requestKey) {
         if (launchRequest.requestKey == 0L) return@LaunchedEffect
         launchRequest.openTab?.let { tabRoute ->
@@ -139,54 +151,19 @@ fun DayflowApp(
     val activeDetailTask = detailTaskId?.let { id ->
         appState.allTasks.firstOrNull { it.task.id == id }
     }
-
     val isTopLevelTab = BottomNavTab.entries.any { it.route == currentRoute }
+    val navItems = remember {
+        BottomNavTab.entries.map { GlassNavItem(it.route, it.label, it.icon) }
+    }
 
     DayflowTheme(themeMode = appState.themeMode) {
-        Scaffold(
-            bottomBar = {
-                if (isTopLevelTab) {
-                    NavigationBar {
-                        BottomNavTab.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = currentRoute == tab.route,
-                                onClick = {
-                                    navController.navigate(tab.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) }
-                            )
-                        }
-                    }
-                }
-            },
-            floatingActionButton = {
-                if (isTopLevelTab) {
-                    FloatingActionButton(
-                        onClick = {
-                            editingTask = null
-                            editorInitialDate = LocalDate.now()
-                            editorQuickMode = true
-                            showTaskEditor = true
-                        },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Quick Add Task")
-                    }
-                }
-            }
-        ) { innerPadding ->
+        val ext = LocalDayflowColors.current
+
+        DayflowGlassBackground {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .statusBarsPadding()
             ) {
                 if (currentRoute?.startsWith(ExtraRoutes.FOCUS) != true) {
                     FocusTimerBanner(
@@ -199,6 +176,8 @@ fun DayflowApp(
                 NavHost(
                     navController = navController,
                     startDestination = BottomNavTab.HOME.route,
+                    enterTransition = { fadeIn(animationSpec = tween(220)) },
+                    exitTransition = { fadeOut(animationSpec = tween(180)) },
                     modifier = Modifier.weight(1f)
                 ) {
                     composable(BottomNavTab.HOME.route) {
@@ -285,6 +264,50 @@ fun DayflowApp(
                         )
                     }
                 }
+            }
+
+            if (isTopLevelTab) {
+                Surface(
+                    onClick = {
+                        editingTask = null
+                        editorInitialDate = LocalDate.now()
+                        editorQuickMode = true
+                        showTaskEditor = true
+                    },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    border = BorderStroke(1.dp, ext.cardBorder),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(end = 20.dp, bottom = 92.dp)
+                        .size(56.dp)
+                        .shadow(
+                            elevation = 10.dp,
+                            shape = CircleShape,
+                            ambientColor = Color.Black.copy(alpha = 0.25f)
+                        )
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Add, contentDescription = "Quick Add Task", modifier = Modifier.size(26.dp))
+                    }
+                }
+
+                GlassNavigationBar(
+                    items = navItems,
+                    selectedRoute = currentRoute,
+                    onSelect = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
         }
 

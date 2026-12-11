@@ -14,6 +14,12 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE taskId = :taskId ORDER BY reminderDateTime ASC")
     fun observeRemindersForTask(taskId: Long): Flow<List<ReminderEntity>>
 
+    @Query("SELECT COUNT(*) FROM reminders WHERE isEnabled = 1 AND hasFired = 0 AND reminderDateTime > :minTimeMillis")
+    fun observePendingReminderCount(minTimeMillis: Long): Flow<Int>
+
+    @Query("SELECT MAX(notificationId) FROM reminders")
+    suspend fun getMaxNotificationId(): Int?
+
     @Query("SELECT * FROM reminders WHERE taskId = :taskId ORDER BY reminderDateTime ASC")
     suspend fun getRemindersForTask(taskId: Long): List<ReminderEntity>
 

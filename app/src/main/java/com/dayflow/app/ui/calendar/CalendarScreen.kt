@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,7 +37,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -74,12 +74,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.core.designsystem.DangerRed
-import com.dayflow.app.core.designsystem.DayflowCard
 import com.dayflow.app.core.designsystem.EmptyStateCard
+import com.dayflow.app.core.designsystem.GlassCard
+import com.dayflow.app.core.designsystem.GlassIconButton
+import com.dayflow.app.core.designsystem.GlassTaskCard
+import com.dayflow.app.core.designsystem.LocalDayflowColors
 import com.dayflow.app.core.designsystem.SoftBlue
 import com.dayflow.app.core.designsystem.StatusBadge
 import com.dayflow.app.core.designsystem.SuccessGreen
-import com.dayflow.app.core.designsystem.TaskListItemCard
 import com.dayflow.app.core.designsystem.badgeColor
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.domain.model.TaskStatus
@@ -114,7 +116,6 @@ fun CalendarScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Drag-and-drop state in root coordinates
     val dropTargets = remember { mutableStateMapOf<DropTargetKey, Rect>() }
     var rootOffset by remember { mutableStateOf(Offset.Zero) }
     var draggingTask by remember { mutableStateOf<TaskWithDetails?>(null) }
@@ -129,7 +130,6 @@ fun CalendarScreen(
         viewModel.clearMessage()
     }
 
-    // Clear stale drop targets when switching view modes
     LaunchedEffect(state.viewMode, state.visibleMonth, state.selectedDate) {
         dropTargets.clear()
     }
@@ -144,13 +144,14 @@ fun CalendarScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .navigationBarsPadding()
             .onGloballyPositioned { coords ->
                 rootOffset = coords.positionInRoot()
             }
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 164.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -190,9 +191,12 @@ fun CalendarScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = viewModel::navigatePrevious) {
-                            Icon(Icons.Rounded.ChevronLeft, contentDescription = "Previous")
-                        }
+                        GlassIconButton(
+                            onClick = viewModel::navigatePrevious,
+                            icon = Icons.Rounded.ChevronLeft,
+                            contentDescription = "Previous",
+                            size = 38.dp
+                        )
                         val headerText = when (state.viewMode) {
                             CalendarViewMode.MONTH -> DateTimeUtils.formatMonthYear(state.visibleMonth.atDay(1))
                             CalendarViewMode.WEEK -> {
@@ -208,14 +212,16 @@ fun CalendarScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(onClick = viewModel::navigateNext) {
-                            Icon(Icons.Rounded.ChevronRight, contentDescription = "Next")
-                        }
+                        GlassIconButton(
+                            onClick = viewModel::navigateNext,
+                            icon = Icons.Rounded.ChevronRight,
+                            contentDescription = "Next",
+                            size = 38.dp
+                        )
                     }
                 }
             }
 
-            // Calendar view surface
             item {
                 when (state.viewMode) {
                     CalendarViewMode.MONTH -> {
@@ -291,7 +297,6 @@ fun CalendarScreen(
                 }
             }
 
-            // Drag hint
             item {
                 Text(
                     text = "Tip: Long-press and drag any task onto a date or time slot to reschedule.",
@@ -300,7 +305,6 @@ fun CalendarScreen(
                 )
             }
 
-            // Selected date agenda (in Month/Week views, plus draggable cards!)
             if (state.viewMode != CalendarViewMode.DAY) {
                 item {
                     Row(
@@ -358,7 +362,6 @@ fun CalendarScreen(
                 }
             }
 
-            // Overdue tasks section with Reschedule options
             if (state.overdueTasks.isNotEmpty()) {
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
@@ -386,11 +389,13 @@ fun CalendarScreen(
                 }
 
                 items(state.overdueTasks, key = { "overdue_${it.task.id}" }) { details ->
-                    DayflowCard(onClick = { onOpenTask(details) }) {
+                    GlassCard(
+                        onClick = { onOpenTask(details) },
+                        cornerRadius = 18.dp,
+                        contentPadding = PaddingValues(12.dp)
+                    ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -413,7 +418,6 @@ fun CalendarScreen(
             }
         }
 
-        // Floating drag preview card
         draggingTask?.let { task ->
             val localPos = dragPointerRoot - rootOffset
             Surface(
@@ -424,10 +428,10 @@ fun CalendarScreen(
                             (localPos.y - 60f).roundToInt()
                         )
                     },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shadowElevation = 10.dp
+                shadowElevation = 12.dp
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -449,7 +453,7 @@ fun CalendarScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 84.dp)
+                .padding(bottom = 100.dp)
         )
     }
 
@@ -515,105 +519,103 @@ private fun MonthGridCard(
 ) {
     val today = LocalDate.now()
     val firstDay = visibleMonth.atDay(1)
-    val leadingEmpty = (firstDay.dayOfWeek.value - 1) // Monday = 0
+    val leadingEmpty = (firstDay.dayOfWeek.value - 1)
     val daysInMonth = visibleMonth.lengthOfMonth()
     val totalCells = ((leadingEmpty + daysInMonth + 6) / 7) * 7
     val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-    DayflowCard {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                dayNames.forEach { day ->
-                    Text(
-                        text = day,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+    GlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            dayNames.forEach { day ->
+                Text(
+                    text = day,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
 
-            val rows = totalCells / 7
-            for (row in 0 until rows) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    for (col in 0 until 7) {
-                        val idx = row * 7 + col
-                        val dayNum = idx - leadingEmpty + 1
-                        if (dayNum in 1..daysInMonth) {
-                            val cellDate = visibleMonth.atDay(dayNum)
-                            val dayTasks = tasksByDate[cellDate].orEmpty()
-                            val isToday = cellDate == today
-                            val isSelected = cellDate == selectedDate
-                            val targetKey = DropTargetKey.DateCell(cellDate)
-                            val isHovered = hoveredTarget == targetKey
+        val rows = totalCells / 7
+        for (row in 0 until rows) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                for (col in 0 until 7) {
+                    val idx = row * 7 + col
+                    val dayNum = idx - leadingEmpty + 1
+                    if (dayNum in 1..daysInMonth) {
+                        val cellDate = visibleMonth.atDay(dayNum)
+                        val dayTasks = tasksByDate[cellDate].orEmpty()
+                        val isToday = cellDate == today
+                        val isSelected = cellDate == selectedDate
+                        val targetKey = DropTargetKey.DateCell(cellDate)
+                        val isHovered = hoveredTarget == targetKey
 
-                            val cellBg = when {
-                                isHovered -> SoftBlue.copy(alpha = 0.28f)
-                                isSelected -> MaterialTheme.colorScheme.primary
-                                isToday -> MaterialTheme.colorScheme.primaryContainer
-                                else -> Color.Transparent
-                            }
-                            val textColor = when {
-                                isSelected -> MaterialTheme.colorScheme.onPrimary
-                                isToday -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.onSurface
-                            }
+                        val cellBg = when {
+                            isHovered -> SoftBlue.copy(alpha = 0.30f)
+                            isSelected -> MaterialTheme.colorScheme.primary
+                            isToday -> MaterialTheme.colorScheme.primaryContainer
+                            else -> Color.Transparent
+                        }
+                        val textColor = when {
+                            isSelected -> MaterialTheme.colorScheme.onPrimary
+                            isToday -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
 
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(0.95f)
-                                    .onGloballyPositioned { coords ->
-                                        onRegisterTarget(targetKey, coords.boundsInRoot())
-                                    }
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(cellBg)
-                                    .then(
-                                        if (isHovered) Modifier.border(2.dp, SoftBlue, RoundedCornerShape(10.dp))
-                                        else Modifier
-                                    )
-                                    .clickable { onSelectDate(cellDate) }
-                                    .padding(vertical = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = dayNum.toString(),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = textColor
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(0.95f)
+                                .onGloballyPositioned { coords ->
+                                    onRegisterTarget(targetKey, coords.boundsInRoot())
+                                }
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(cellBg)
+                                .then(
+                                    if (isHovered) Modifier.border(2.dp, SoftBlue, RoundedCornerShape(12.dp))
+                                    else Modifier
                                 )
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    dayTasks.take(3).forEach { item ->
-                                        val dotColor = if (item.task.status == TaskStatus.COMPLETED) {
-                                            SuccessGreen
-                                        } else {
-                                            item.category?.let { Color(it.colorHex) } ?: SoftBlue
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .size(5.dp)
-                                                .clip(CircleShape)
-                                                .background(if (isSelected) Color.White else dotColor)
-                                        )
+                                .clickable { onSelectDate(cellDate) }
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = dayNum.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = textColor
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                dayTasks.take(3).forEach { item ->
+                                    val dotColor = if (item.task.status == TaskStatus.COMPLETED) {
+                                        SuccessGreen
+                                    } else {
+                                        item.category?.let { Color(it.colorHex) } ?: SoftBlue
                                     }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isSelected) Color.White else dotColor)
+                                    )
                                 }
                             }
-                        } else {
-                            Spacer(modifier = Modifier.weight(1f))
                         }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
             }
+            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 }
@@ -633,127 +635,126 @@ private fun WeekGridCard(
     val today = LocalDate.now()
     val weekDays = remember(selectedDate) { CalendarViewModel.weekDaysFor(selectedDate) }
     val timeBlocks = listOf(8, 10, 12, 14, 16, 18, 20)
+    val ext = LocalDayflowColors.current
 
-    DayflowCard {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                weekDays.forEach { day ->
-                    val targetKey = DropTargetKey.DateCell(day)
-                    val isHovered = hoveredTarget == targetKey
-                    val isSelected = day == selectedDate
-                    val isToday = day == today
-                    val dayTasks = tasksByDate[day].orEmpty()
+    GlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            weekDays.forEach { day ->
+                val targetKey = DropTargetKey.DateCell(day)
+                val isHovered = hoveredTarget == targetKey
+                val isSelected = day == selectedDate
+                val isToday = day == today
+                val dayTasks = tasksByDate[day].orEmpty()
 
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .onGloballyPositioned { onRegisterTarget(targetKey, it.boundsInRoot()) }
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                when {
-                                    isHovered -> SoftBlue.copy(alpha = 0.28f)
-                                    isSelected -> MaterialTheme.colorScheme.primary
-                                    isToday -> MaterialTheme.colorScheme.primaryContainer
-                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                                }
-                            )
-                            .clickable { onSelectDate(day) }
-                            .padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(3),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = day.dayOfMonth.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            dayTasks.take(3).forEach { item ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(5.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isSelected) Color.White
-                                            else item.category?.let { Color(it.colorHex) } ?: SoftBlue
-                                        )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Time Slots (${DateTimeUtils.formatDate(selectedDate)})",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-
-            val dayTasks = tasksByDate[selectedDate].orEmpty()
-            timeBlocks.forEach { blockHour ->
-                val slotKey = DropTargetKey.TimeSlot(selectedDate, blockHour)
-                val isHovered = hoveredTarget == slotKey
-                val slotTasks = dayTasks.filter { t ->
-                    val h = t.task.startTime?.hour
-                    h != null && h >= blockHour && h < blockHour + 2
-                }
-                Row(
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { onRegisterTarget(slotKey, it.boundsInRoot()) }
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (isHovered) SoftBlue.copy(alpha = 0.22f) else Color.Transparent)
-                        .border(
-                            width = if (isHovered) 1.5.dp else 0.5.dp,
-                            color = if (isHovered) SoftBlue else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                            shape = RoundedCornerShape(10.dp)
+                        .weight(1f)
+                        .onGloballyPositioned { onRegisterTarget(targetKey, it.boundsInRoot()) }
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            when {
+                                isHovered -> SoftBlue.copy(alpha = 0.30f)
+                                isSelected -> MaterialTheme.colorScheme.primary
+                                isToday -> MaterialTheme.colorScheme.primaryContainer
+                                else -> ext.glassSurface
+                            }
                         )
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clickable { onSelectDate(day) }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = DateTimeUtils.formatTime(LocalTime.of(blockHour, 0)),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(70.dp)
+                        text = day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(3),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        if (slotTasks.isEmpty()) {
-                            Text(
-                                text = "Available slot",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    Text(
+                        text = day.dayOfMonth.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        dayTasks.take(3).forEach { item ->
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isSelected) Color.White
+                                        else item.category?.let { Color(it.colorHex) } ?: SoftBlue
+                                    )
                             )
-                        } else {
-                            slotTasks.forEach { details ->
-                                MiniDraggableSlotChip(
-                                    details = details,
-                                    onClick = { onOpenTask(details) },
-                                    onStartDrag = { ptr -> onStartDrag(details, ptr) },
-                                    onMoveDrag = onMoveDrag,
-                                    onEndDrag = onEndDrag
-                                )
-                            }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
             }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Time Slots (${DateTimeUtils.formatDate(selectedDate)})",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+
+        val dayTasks = tasksByDate[selectedDate].orEmpty()
+        timeBlocks.forEach { blockHour ->
+            val slotKey = DropTargetKey.TimeSlot(selectedDate, blockHour)
+            val isHovered = hoveredTarget == slotKey
+            val slotTasks = dayTasks.filter { t ->
+                val h = t.task.startTime?.hour
+                h != null && h >= blockHour && h < blockHour + 2
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { onRegisterTarget(slotKey, it.boundsInRoot()) }
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isHovered) SoftBlue.copy(alpha = 0.24f) else ext.glassSurface.copy(alpha = 0.55f))
+                    .border(
+                        width = if (isHovered) 1.5.dp else 0.7.dp,
+                        color = if (isHovered) SoftBlue else ext.cardBorder,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = DateTimeUtils.formatTime(LocalTime.of(blockHour, 0)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(70.dp)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (slotTasks.isEmpty()) {
+                        Text(
+                            text = "Available slot",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                        )
+                    } else {
+                        slotTasks.forEach { details ->
+                            MiniDraggableSlotChip(
+                                details = details,
+                                onClick = { onOpenTask(details) },
+                                onStartDrag = { ptr -> onStartDrag(details, ptr) },
+                                onMoveDrag = onMoveDrag,
+                                onEndDrag = onEndDrag
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(5.dp))
         }
     }
 }
@@ -772,68 +773,67 @@ private fun DayTimelineCard(
 ) {
     val anytimeTasks = tasks.filter { it.task.startTime == null }
     val hours = (6..22).toList()
+    val ext = LocalDayflowColors.current
 
-    DayflowCard {
-        Column(modifier = Modifier.padding(12.dp)) {
-            if (anytimeTasks.isNotEmpty()) {
-                Text("Anytime", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.height(6.dp))
-                anytimeTasks.forEach { details ->
-                    MiniDraggableSlotChip(
-                        details = details,
-                        onClick = { onOpenTask(details) },
-                        onStartDrag = { ptr -> onStartDrag(details, ptr) },
-                        onMoveDrag = onMoveDrag,
-                        onEndDrag = onEndDrag
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            hours.forEach { hour ->
-                val slotKey = DropTargetKey.TimeSlot(date, hour)
-                val isHovered = hoveredTarget == slotKey
-                val hourTasks = tasks.filter { it.task.startTime?.hour == hour }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { onRegisterTarget(slotKey, it.boundsInRoot()) }
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (isHovered) SoftBlue.copy(alpha = 0.22f) else Color.Transparent)
-                        .border(
-                            width = if (isHovered) 1.5.dp else 0.5.dp,
-                            color = if (isHovered) SoftBlue else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = DateTimeUtils.formatTime(LocalTime.of(hour, 0)),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(68.dp)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        hourTasks.forEach { details ->
-                            MiniDraggableSlotChip(
-                                details = details,
-                                onClick = { onOpenTask(details) },
-                                onStartDrag = { ptr -> onStartDrag(details, ptr) },
-                                onMoveDrag = onMoveDrag,
-                                onEndDrag = onEndDrag,
-                                onToggleComplete = { onToggleComplete(details.task.id) }
-                            )
-                        }
-                    }
-                }
+    GlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
+        if (anytimeTasks.isNotEmpty()) {
+            Text("Anytime", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(6.dp))
+            anytimeTasks.forEach { details ->
+                MiniDraggableSlotChip(
+                    details = details,
+                    onClick = { onOpenTask(details) },
+                    onStartDrag = { ptr -> onStartDrag(details, ptr) },
+                    onMoveDrag = onMoveDrag,
+                    onEndDrag = onEndDrag
+                )
                 Spacer(modifier = Modifier.height(4.dp))
             }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        hours.forEach { hour ->
+            val slotKey = DropTargetKey.TimeSlot(date, hour)
+            val isHovered = hoveredTarget == slotKey
+            val hourTasks = tasks.filter { it.task.startTime?.hour == hour }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { onRegisterTarget(slotKey, it.boundsInRoot()) }
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isHovered) SoftBlue.copy(alpha = 0.24f) else ext.glassSurface.copy(alpha = 0.5f))
+                    .border(
+                        width = if (isHovered) 1.5.dp else 0.7.dp,
+                        color = if (isHovered) SoftBlue else ext.cardBorder,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = DateTimeUtils.formatTime(LocalTime.of(hour, 0)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(68.dp)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    hourTasks.forEach { details ->
+                        MiniDraggableSlotChip(
+                            details = details,
+                            onClick = { onOpenTask(details) },
+                            onStartDrag = { ptr -> onStartDrag(details, ptr) },
+                            onMoveDrag = onMoveDrag,
+                            onEndDrag = onEndDrag,
+                            onToggleComplete = { onToggleComplete(details.task.id) }
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 }
@@ -852,8 +852,8 @@ private fun MiniDraggableSlotChip(
     val isDone = details.task.status == TaskStatus.COMPLETED
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = catColor.copy(alpha = 0.16f),
+        shape = RoundedCornerShape(12.dp),
+        color = catColor.copy(alpha = 0.18f),
         border = BorderStroke(1.dp, catColor.copy(alpha = 0.45f)),
         modifier = Modifier
             .fillMaxWidth()
@@ -933,7 +933,7 @@ private fun DraggableTaskAgendaCard(
                 )
             }
     ) {
-        TaskListItemCard(
+        GlassTaskCard(
             details = details,
             onToggleComplete = onToggleComplete,
             onClick = onClick

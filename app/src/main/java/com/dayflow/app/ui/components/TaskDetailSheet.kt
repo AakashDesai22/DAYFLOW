@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,15 +28,12 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,7 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.dayflow.app.core.designsystem.DangerRed
-import com.dayflow.app.core.designsystem.DayflowCard
+import com.dayflow.app.core.designsystem.GlassBottomSheet
+import com.dayflow.app.core.designsystem.GlassButton
+import com.dayflow.app.core.designsystem.GlassCard
 import com.dayflow.app.core.designsystem.StatusBadge
 import com.dayflow.app.core.designsystem.SuccessGreen
 import com.dayflow.app.core.designsystem.badgeColor
@@ -79,10 +79,9 @@ fun TaskDetailSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var confirmDelete by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    GlassBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
@@ -145,10 +144,12 @@ fun TaskDetailSheet(
 
             if (task.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = task.description,
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                GlassCard(cornerRadius = 16.dp, contentPadding = PaddingValues(12.dp)) {
+                    Text(
+                        text = task.description,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -156,13 +157,10 @@ fun TaskDetailSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(
+                GlassButton(
                     onClick = onToggleComplete,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (task.status == TaskStatus.COMPLETED) MaterialTheme.colorScheme.surfaceVariant else SuccessGreen,
-                        contentColor = if (task.status == TaskStatus.COMPLETED) MaterialTheme.colorScheme.onSurface else Color.White
-                    ),
-                    shape = RoundedCornerShape(12.dp),
+                    containerColor = if (task.status == TaskStatus.COMPLETED) MaterialTheme.colorScheme.surfaceVariant else SuccessGreen,
+                    contentColor = if (task.status == TaskStatus.COMPLETED) MaterialTheme.colorScheme.onSurface else Color.White,
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -176,7 +174,7 @@ fun TaskDetailSheet(
                             val next = if (task.status == TaskStatus.ONGOING) TaskStatus.PENDING else TaskStatus.ONGOING
                             onSetStatus(next)
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
@@ -193,7 +191,7 @@ fun TaskDetailSheet(
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
                 onClick = onStartFocus,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -242,7 +240,8 @@ fun TaskDetailSheet(
                         Icon(Icons.Rounded.Alarm, contentDescription = null, modifier = Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "${reminder.reminderType.label} • ${DateTimeUtils.formatTimestamp(reminder.reminderDateTime)}",
+                            text = "${reminder.reminderType.label} • ${DateTimeUtils.formatTimestamp(reminder.reminderDateTime)}" +
+                                if (reminder.hasFired) " (Fired/Past)" else " (Scheduled)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -255,14 +254,12 @@ fun TaskDetailSheet(
                 Text("Linked Notes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(6.dp))
                 details.linkedNotes.forEach { note ->
-                    DayflowCard(
+                    GlassCard(
                         onClick = { onOpenNote(note.id) },
-                        modifier = Modifier.padding(vertical = 4.dp)
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        contentPadding = PaddingValues(12.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.NoteAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -31,14 +33,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -58,8 +57,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.core.designsystem.DangerRed
-import com.dayflow.app.core.designsystem.DayflowCard
 import com.dayflow.app.core.designsystem.EmptyStateCard
+import com.dayflow.app.core.designsystem.GlassBottomSheet
+import com.dayflow.app.core.designsystem.GlassButton
+import com.dayflow.app.core.designsystem.GlassCard
+import com.dayflow.app.core.designsystem.GlassTextField
 import com.dayflow.app.core.designsystem.SoftBlue
 import com.dayflow.app.core.designsystem.StatusBadge
 import com.dayflow.app.core.designsystem.WarningAmber
@@ -99,19 +101,31 @@ fun NotesScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+    ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Notes", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                FilledTonalButton(
+                Column {
+                    Text("Notes", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${state.notes.size} note${if (state.notes.size == 1) "" else "s"} • Auto-saved offline",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                GlassButton(
                     onClick = {
                         editingNote = NoteEntity(title = "", content = "")
                         showEditor = true
-                    }
+                    },
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -119,9 +133,9 @@ fun NotesScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedTextField(
+            GlassTextField(
                 value = state.searchQuery,
                 onValueChange = viewModel::updateSearch,
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
@@ -132,9 +146,7 @@ fun NotesScreen(
                         }
                     }
                 },
-                placeholder = { Text("Search notes, categories, or tags...") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "Search notes, categories, or tags..."
             )
 
             if (state.categories.isNotEmpty()) {
@@ -163,7 +175,7 @@ fun NotesScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 164.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (state.recentNotes.isNotEmpty() && state.searchQuery.isBlank() && state.selectedCategory == null) {
@@ -173,33 +185,34 @@ fun NotesScreen(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(state.recentNotes, key = { "recent_${it.id}" }) { note ->
-                                DayflowCard(
+                                GlassCard(
                                     onClick = {
                                         editingNote = note
                                         showEditor = true
                                     },
-                                    modifier = Modifier.width(200.dp)
+                                    elevated = true,
+                                    cornerRadius = 18.dp,
+                                    contentPadding = PaddingValues(13.dp),
+                                    modifier = Modifier.width(205.dp)
                                 ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Text(
-                                            text = note.title.ifBlank { "Untitled" },
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = note.content.ifBlank { "Empty note" },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    Text(
+                                        text = note.title.ifBlank { "Untitled" },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = note.content.ifBlank { "Empty note" },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -271,79 +284,82 @@ private fun NoteListCard(
     onClick: () -> Unit,
     onTogglePin: () -> Unit
 ) {
-    DayflowCard(onClick = onClick) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = note.title.ifBlank { "Untitled Note" },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+    GlassCard(
+        onClick = onClick,
+        elevated = note.isPinned,
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = note.title.ifBlank { "Untitled Note" },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onTogglePin, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.PushPin,
+                    contentDescription = if (note.isPinned) "Unpin" else "Pin",
+                    tint = if (note.isPinned) WarningAmber else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
-                IconButton(onClick = onTogglePin, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        imageVector = Icons.Rounded.PushPin,
-                        contentDescription = if (note.isPinned) "Unpin" else "Pin",
-                        tint = if (note.isPinned) WarningAmber else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
             }
+        }
 
-            if (note.content.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
+        if (note.content.isNotBlank()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = note.content,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StatusBadge(label = note.category, color = SoftBlue)
+            if (note.tags.isNotBlank()) {
                 Text(
-                    text = note.content,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
+                    text = note.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ") { "#$it" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = DateTimeUtils.formatTimestamp(note.updatedAt),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StatusBadge(label = note.category, color = SoftBlue)
-                if (note.tags.isNotBlank()) {
-                    Text(
-                        text = note.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ") { "#$it" },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
+        if (linkedTaskTitle != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.secondary)
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = DateTimeUtils.formatTimestamp(note.updatedAt),
+                    text = "Task: $linkedTaskTitle",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-            }
-
-            if (linkedTaskTitle != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.secondary)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Task: $linkedTaskTitle",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }
@@ -372,7 +388,6 @@ private fun NoteEditorSheet(
     var showTaskDropdown by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    // Automatic debounced saving on any change
     LaunchedEffect(title, content, category, tags, isPinned, linkedTaskId) {
         if (title.isBlank() && content.isBlank() && currentId == 0L) return@LaunchedEffect
         saveStatus = "Saving..."
@@ -392,7 +407,7 @@ private fun NoteEditorSheet(
         saveStatus = "Auto-saved"
     }
 
-    ModalBottomSheet(
+    GlassBottomSheet(
         onDismissRequest = {
             scope.launch {
                 if (title.isNotBlank() || content.isNotBlank()) {
@@ -411,8 +426,7 @@ private fun NoteEditorSheet(
                 onDismiss()
             }
         },
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
@@ -450,24 +464,22 @@ private fun NoteEditorSheet(
                 }
             }
 
-            OutlinedTextField(
+            GlassTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Title") },
-                placeholder = { Text("Note title") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                label = "Title",
+                placeholder = "Note title"
             )
             Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedTextField(
+            GlassTextField(
                 value = content,
                 onValueChange = { content = it },
-                label = { Text("Content") },
-                placeholder = { Text("Write your thoughts, meeting notes, or checklist...") },
+                label = "Content",
+                placeholder = "Write your thoughts, meeting notes, or checklist...",
+                singleLine = false,
                 minLines = 6,
-                maxLines = 14,
-                modifier = Modifier.fillMaxWidth()
+                maxLines = 14
             )
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -475,18 +487,18 @@ private fun NoteEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                GlassTextField(
                     value = category,
                     onValueChange = { category = it },
-                    label = { Text("Category") },
-                    singleLine = true,
+                    label = "Category",
+                    placeholder = "General",
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
+                GlassTextField(
                     value = tags,
                     onValueChange = { tags = it },
-                    label = { Text("Tags (comma)") },
-                    singleLine = true,
+                    label = "Tags (comma)",
+                    placeholder = "ideas, work",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -496,6 +508,7 @@ private fun NoteEditorSheet(
                 val linkedTitle = tasksForLinking.firstOrNull { it.task.id == linkedTaskId }?.task?.title
                 OutlinedButton(
                     onClick = { showTaskDropdown = true },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))

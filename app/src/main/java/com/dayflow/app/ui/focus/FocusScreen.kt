@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,19 +24,13 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TaskAlt
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -53,15 +49,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.core.designsystem.DangerRed
-import com.dayflow.app.core.designsystem.DayflowCard
+import com.dayflow.app.core.designsystem.GlassButton
+import com.dayflow.app.core.designsystem.GlassCard
+import com.dayflow.app.core.designsystem.GlassIconButton
 import com.dayflow.app.core.designsystem.SageGreen
 import com.dayflow.app.core.designsystem.SoftBlue
+import com.dayflow.app.core.designsystem.SoftLavender
 import com.dayflow.app.core.designsystem.StatusBadge
 import com.dayflow.app.core.designsystem.SuccessGreen
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.domain.model.FocusStatus
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FocusScreen(
     preselectedTaskId: Long? = null,
@@ -81,31 +79,35 @@ fun FocusScreen(
 
     val selectedTask = state.activeTasks.firstOrNull { it.task.id == selectedTaskId }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Focus Mode", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+    ) {
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlassIconButton(
+                onClick = onBack,
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back"
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text("Focus Mode", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                DayflowCard {
+                GlassCard(elevated = true, cornerRadius = 26.dp, contentPadding = PaddingValues(22.dp)) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         val displaySeconds = if (timer.isActive || timer.isFinished) {
@@ -114,10 +116,14 @@ fun FocusScreen(
                             selectedDuration * 60L
                         }
                         val progress = if (timer.isActive || timer.isFinished) timer.progress else 0f
-                        val trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                        val ringBrush = Brush.sweepGradient(
+                            if (timer.isFinished) listOf(SuccessGreen, SageGreen, SuccessGreen)
+                            else listOf(SoftBlue, SageGreen, SoftLavender, SoftBlue)
+                        )
 
                         Box(
-                            modifier = Modifier.size(210.dp),
+                            modifier = Modifier.size(216.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -129,7 +135,7 @@ fun FocusScreen(
                                     style = Stroke(width = 14.dp.toPx(), cap = StrokeCap.Round)
                                 )
                                 drawArc(
-                                    color = if (timer.isFinished) SuccessGreen else SageGreen,
+                                    brush = ringBrush,
                                     startAngle = -90f,
                                     sweepAngle = progress * 360f,
                                     useCenter = false,
@@ -160,6 +166,7 @@ fun FocusScreen(
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 OutlinedButton(
                                     onClick = { showTaskPicker = true },
+                                    shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Icon(Icons.Rounded.TaskAlt, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -198,7 +205,7 @@ fun FocusScreen(
                             }
 
                             Spacer(modifier = Modifier.height(14.dp))
-                            Button(
+                            GlassButton(
                                 onClick = {
                                     viewModel.startSession(
                                         taskId = selectedTask?.task?.id,
@@ -206,7 +213,6 @@ fun FocusScreen(
                                         durationMinutes = selectedDuration
                                     )
                                 },
-                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp)
@@ -216,9 +222,8 @@ fun FocusScreen(
                                 Text("Start Focus Session", fontWeight = FontWeight.SemiBold)
                             }
                         } else if (timer.isFinished) {
-                            Button(
+                            GlassButton(
                                 onClick = viewModel::dismissFinished,
-                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Done")
@@ -228,9 +233,8 @@ fun FocusScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Button(
+                                GlassButton(
                                     onClick = { if (timer.isRunning) viewModel.pause() else viewModel.resume() },
-                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(
@@ -241,10 +245,10 @@ fun FocusScreen(
                                     Text(if (timer.isRunning) "Pause" else "Resume")
                                 }
 
-                                Button(
+                                GlassButton(
                                     onClick = viewModel::completeSession,
-                                    colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen, contentColor = Color.White),
-                                    shape = RoundedCornerShape(12.dp),
+                                    containerColor = SuccessGreen,
+                                    contentColor = Color.White,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Rounded.CheckCircle, contentDescription = null)
@@ -255,7 +259,7 @@ fun FocusScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(
                                 onClick = viewModel::cancelSession,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(Icons.Rounded.Close, contentDescription = null, tint = DangerRed)
@@ -267,13 +271,10 @@ fun FocusScreen(
                 }
             }
 
-            // Daily Focus Statistics
             item {
-                DayflowCard {
+                GlassCard(contentPadding = PaddingValues(16.dp)) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -303,11 +304,9 @@ fun FocusScreen(
                     Text("Today's Focus History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
                 items(state.todaySessions, key = { it.id }) { session ->
-                    DayflowCard {
+                    GlassCard(contentPadding = PaddingValues(14.dp)) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {

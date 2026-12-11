@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -29,7 +28,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,9 +35,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,11 +55,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.dayflow.app.core.designsystem.GlassBottomSheet
+import com.dayflow.app.core.designsystem.GlassButton
+import com.dayflow.app.core.designsystem.GlassTextField
+import com.dayflow.app.core.designsystem.WarningAmber
 import com.dayflow.app.core.designsystem.badgeColor
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.data.local.entity.CategoryEntity
 import com.dayflow.app.data.local.entity.TaskEntity
 import com.dayflow.app.data.repository.ReminderDraft
+import com.dayflow.app.data.repository.TaskRepository
 import com.dayflow.app.domain.model.RecurrenceRule
 import com.dayflow.app.domain.model.RecurrenceType
 import com.dayflow.app.domain.model.ReminderType
@@ -110,11 +111,9 @@ fun TaskEditorSheet(
     var customDays by remember {
         mutableStateOf(initialTask?.task?.recurrenceRule?.daysOfWeek?.toSet() ?: setOf(1, 3, 5))
     }
-    var recurrenceInterval by remember {
-        mutableStateOf(initialTask?.task?.recurrenceRule?.interval ?: 1)
-    }
 
     var expandedDetails by remember { mutableStateOf(!startInQuickMode || isEditing) }
+    var userClearedAutoReminder by remember { mutableStateOf(false) }
 
     val subtaskTitles = remember {
         mutableStateListOf<String>().apply {
@@ -138,10 +137,16 @@ fun TaskEditorSheet(
     var showEndTimePicker by remember { mutableStateOf(false) }
     var showCustomReminderTimePicker by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    // Check if any selected reminder evaluates to a past timestamp
+    val nowMillis = System.currentTimeMillis()
+    val hasPastReminderWarning = reminderDrafts.any { draft ->
+        val trigger = TaskRepository.computeReminderTriggerMillis(scheduledDate, startTime, draft)
+        trigger != null && TaskRepository.isPastReminder(trigger, nowMillis)
+    }
+
+    GlassBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
@@ -167,23 +172,20 @@ fun TaskEditorSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedTextField(
+            GlassTextField(
                 value = title,
                 onValueChange = {
                     title = it
                     if (titleError != null) titleError = null
                 },
-                label = { Text("Task title *") },
-                placeholder = { Text("What needs to get done?") },
+                label = "Task title *",
+                placeholder = "What needs to get done?",
                 isError = titleError != null,
-                supportingText = titleError?.let { msg -> { Text(msg) } },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                supportingText = titleError?.let { msg -> { Text(msg) } }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Quick date & time chips always accessible
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -216,6 +218,43 @@ fun TaskEditorSheet(
                     },
                     label = { Text(startTime?.let { DateTimeUtils.formatTime(it) } ?: "Add time") }
                 )
+                // Always keep reminder access right in Quick Add too
+                val hasAnyReminder = reminderDrafts.isNotEmpty()
+                FilterChip(
+                    selected = hasAnyReminder,
+                    onClick = {
+                        if (startTime != null) {
+                            if (reminderDrafts.any { it.type == ReminderType.AT_START_TIME }) {
+                                reminderDrafts.removeAll { it.type == ReminderType.AT_START_TIME }
+                                userClearedAutoReminder = true
+                            } else {
+                                reminderDrafts.add(ReminderDraft(ReminderType.AT_START_TIME))
+                                userClearedAutoReminder = false
+                            }
+                        } else {
+                            showCustomReminderTimePicker = true
+                        }
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Alarm, contentDescription = null, modifier = Modifier.size(16.dp))
+                    },
+                    label = {
+                        Text(
+                            if (hasAnyReminder) "Remind (${reminderDrafts.size})"
+                            else if (startTime != null) "Remind me"
+                            else "Set reminder"
+                        )
+                    }
+                )
+            }
+
+            if (hasPastReminderWarning) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Note: Selected reminder time is in the past. Pick a future start time or custom reminder.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = WarningAmber
+                )
             }
 
             if (!isEditing) {
@@ -235,14 +274,14 @@ fun TaskEditorSheet(
 
             AnimatedVisibility(visible = expandedDetails) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                    GlassTextField(
                         value = description,
                         onValueChange = { description = it },
-                        label = { Text("Description") },
-                        placeholder = { Text("Optional notes or context") },
+                        label = "Description",
+                        placeholder = "Optional notes or context",
+                        singleLine = false,
                         minLines = 2,
-                        maxLines = 4,
-                        modifier = Modifier.fillMaxWidth()
+                        maxLines = 4
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -280,7 +319,9 @@ fun TaskEditorSheet(
                     Text("Priority", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TaskPriority.entries.forEach { item ->
@@ -326,6 +367,13 @@ fun TaskEditorSheet(
 
                     Spacer(modifier = Modifier.height(14.dp))
                     Text("Reminders", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    if (startTime == null) {
+                        Text(
+                            text = "Relative reminders use 9:00 AM if no start time is set, or choose Custom time.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -343,8 +391,10 @@ fun TaskEditorSheet(
                                 onClick = {
                                     if (exists) {
                                         reminderDrafts.removeAll { it.type == type }
+                                        if (type == ReminderType.AT_START_TIME) userClearedAutoReminder = true
                                     } else {
                                         reminderDrafts.add(ReminderDraft(type = type))
+                                        if (type == ReminderType.AT_START_TIME) userClearedAutoReminder = false
                                     }
                                 },
                                 leadingIcon = {
@@ -434,11 +484,10 @@ fun TaskEditorSheet(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedTextField(
+                        GlassTextField(
                             value = newSubtaskInput,
                             onValueChange = { newSubtaskInput = it },
-                            placeholder = { Text("Add a subtask step") },
-                            singleLine = true,
+                            placeholder = "Add a subtask step",
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -477,12 +526,12 @@ fun TaskEditorSheet(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            Button(
+            GlassButton(
                 onClick = {
                     val trimmed = title.trim()
                     if (trimmed.isEmpty()) {
                         titleError = "Please enter a task title"
-                        return@Button
+                        return@GlassButton
                     }
                     val finalEndTime = if (startTime != null && endTime != null && endTime!!.isAfter(startTime)) {
                         endTime
@@ -492,7 +541,7 @@ fun TaskEditorSheet(
                     } else {
                         RecurrenceRule(
                             type = recurrenceType,
-                            interval = recurrenceInterval,
+                            interval = 1,
                             daysOfWeek = if (recurrenceType == RecurrenceType.CUSTOM_DAYS) customDays.sorted() else emptyList()
                         )
                     }
@@ -509,7 +558,6 @@ fun TaskEditorSheet(
                     )
                     onSave(entity, subtaskTitles.toList(), reminderDrafts.toList())
                 },
-                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -544,15 +592,21 @@ fun TaskEditorSheet(
     }
 
     if (showStartTimePicker) {
+        val defaultStart = startTime ?: LocalTime.now().plusMinutes(5)
         val state = rememberTimePickerState(
-            initialHour = startTime?.hour ?: 9,
-            initialMinute = startTime?.minute ?: 0
+            initialHour = defaultStart.hour,
+            initialMinute = defaultStart.minute
         )
         AlertDialog(
             onDismissRequest = { showStartTimePicker = false },
             confirmButton = {
                 TextButton(onClick = {
-                    startTime = LocalTime.of(state.hour, state.minute)
+                    val picked = LocalTime.of(state.hour, state.minute)
+                    startTime = picked
+                    // Auto-enable an "At start time" reminder when a user assigns a time unless cleared
+                    if (!isEditing && !userClearedAutoReminder && reminderDrafts.isEmpty()) {
+                        reminderDrafts.add(ReminderDraft(ReminderType.AT_START_TIME))
+                    }
                     showStartTimePicker = false
                 }) { Text("Set") }
             },
@@ -585,13 +639,14 @@ fun TaskEditorSheet(
     }
 
     if (showCustomReminderTimePicker) {
+        val defaultRem = startTime ?: LocalTime.now().plusMinutes(5)
         val state = rememberTimePickerState(
-            initialHour = startTime?.hour ?: LocalTime.now().hour,
-            initialMinute = startTime?.minute ?: LocalTime.now().minute
+            initialHour = defaultRem.hour,
+            initialMinute = defaultRem.minute
         )
         AlertDialog(
             onDismissRequest = { showCustomReminderTimePicker = false },
-            title = { Text("Custom reminder for ${DateTimeUtils.formatDate(scheduledDate)}") },
+            title = { Text("Reminder for ${DateTimeUtils.formatDate(scheduledDate)}") },
             confirmButton = {
                 TextButton(onClick = {
                     val millis = DateTimeUtils.toEpochMillis(scheduledDate, LocalTime.of(state.hour, state.minute))

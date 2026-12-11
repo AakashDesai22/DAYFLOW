@@ -1,8 +1,10 @@
 package com.dayflow.app.notifications
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.dayflow.app.MainActivity
@@ -11,6 +13,7 @@ import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.core.util.PermissionHelper
 import com.dayflow.app.data.local.entity.TaskEntity
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Objects
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,11 +28,19 @@ class NotificationHelper @Inject constructor(
         const val NOTIF_ID_MORNING = 900001
         const val NOTIF_ID_EVENING = 900002
         const val NOTIF_ID_OVERDUE = 900003
+        const val NOTIF_ID_TEST = 900099
     }
 
     fun showTaskReminder(task: TaskEntity, notificationId: Int) {
-        if (!PermissionHelper.hasNotificationPermission(context)) return
+        val granted = PermissionHelper.hasNotificationPermission(context)
+        if (!granted) {
+            Log.w(ReminderScheduler.TAG, "Cannot show reminder notifId=$notificationId: POST_NOTIFICATIONS denied")
+            return
+        }
         NotificationChannels.ensureChannels(context)
+        val channelImportance = context.getSystemService(NotificationManager::class.java)
+            ?.getNotificationChannel(NotificationChannels.CHANNEL_REMINDERS)?.importance
+        Log.d(ReminderScheduler.TAG, "Posting reminder notifId=$notificationId channelImportance=$channelImportance")
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -37,7 +48,7 @@ class NotificationHelper @Inject constructor(
         }
         val openPending = PendingIntent.getActivity(
             context,
-            notificationId * 10 + 1,
+            Objects.hash(notificationId, "open"),
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -49,7 +60,7 @@ class NotificationHelper @Inject constructor(
         }
         val completePending = PendingIntent.getBroadcast(
             context,
-            notificationId * 10 + 2,
+            Objects.hash(notificationId, "complete"),
             completeIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -61,7 +72,7 @@ class NotificationHelper @Inject constructor(
         }
         val snoozePending = PendingIntent.getBroadcast(
             context,
-            notificationId * 10 + 3,
+            Objects.hash(notificationId, "snooze"),
             snoozeIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -91,8 +102,45 @@ class NotificationHelper @Inject constructor(
 
         try {
             NotificationManagerCompat.from(context).notify(notificationId, notification)
-        } catch (_: SecurityException) {
-            // Permission revoked between check and notify
+            Log.i(ReminderScheduler.TAG, "NotificationManager.notify succeeded notifId=$notificationId")
+        } catch (e: SecurityException) {
+            Log.e(ReminderScheduler.TAG, "NotificationManager.notify failed with SecurityException", e)
+        }
+    }
+
+    fun showTestNotificationNow(): Boolean {
+        val granted = PermissionHelper.hasNotificationPermission(context)
+        if (!granted) {
+            Log.w(ReminderScheduler.TAG, "Test notification skipped: POST_NOTIFICATIONS denied")
+            return false
+        }
+        NotificationChannels.ensureChannels(context)
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_TAB, "home")
+        }
+        val openPending = PendingIntent.getActivity(
+            context,
+            NOTIF_ID_TEST,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, NotificationChannels.CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("DAYFLOW Test Reminder")
+            .setContentText("Notifications and high-priority reminders are working on this device.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(openPending)
+            .build()
+        return try {
+            NotificationManagerCompat.from(context).notify(NOTIF_ID_TEST, notification)
+            Log.i(ReminderScheduler.TAG, "Immediate test notification posted")
+            true
+        } catch (e: SecurityException) {
+            Log.e(ReminderScheduler.TAG, "Immediate test notification failed", e)
+            false
         }
     }
 
@@ -210,5 +258,6 @@ class NotificationHelper @Inject constructor(
 
     fun cancelNotification(notificationId: Int) {
         NotificationManagerCompat.from(context).cancel(notificationId)
+        Log.d(ReminderScheduler.TAG, "Cancelled notification notifId=$notificationId")
     }
 }

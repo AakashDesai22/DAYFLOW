@@ -3,6 +3,7 @@ package com.dayflow.app.ui.components
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,17 +13,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -35,9 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.dayflow.app.core.designsystem.DayflowCard
 import com.dayflow.app.core.designsystem.EmptyStateCard
-import com.dayflow.app.core.designsystem.TaskListItemCard
+import com.dayflow.app.core.designsystem.GlassBottomSheet
+import com.dayflow.app.core.designsystem.GlassCard
+import com.dayflow.app.core.designsystem.GlassTaskCard
+import com.dayflow.app.core.designsystem.GlassTextField
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.data.local.entity.NoteEntity
 import com.dayflow.app.domain.model.TaskStatus
@@ -104,10 +105,9 @@ fun GlobalSearchSheet(
         }
     }
 
-    ModalBottomSheet(
+    GlassBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
@@ -126,7 +126,7 @@ fun GlobalSearchSheet(
                 }
             }
 
-            OutlinedTextField(
+            GlassTextField(
                 value = query,
                 onValueChange = { query = it },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
@@ -137,9 +137,7 @@ fun GlobalSearchSheet(
                         }
                     }
                 },
-                placeholder = { Text("Search tasks, categories, notes, tags...") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "Search tasks, categories, notes, tags..."
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -195,7 +193,7 @@ fun GlobalSearchSheet(
                             Text("Tasks (${filteredTasks.size})", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                         items(filteredTasks, key = { "task_${it.task.id}" }) { details ->
-                            TaskListItemCard(
+                            GlassTaskCard(
                                 details = details,
                                 showDate = true,
                                 onToggleComplete = { onToggleTask(details.task.id) },
@@ -212,32 +210,33 @@ fun GlobalSearchSheet(
                             Text("Notes (${filteredNotes.size})", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                         items(filteredNotes, key = { "note_${it.id}" }) { note ->
-                            DayflowCard(onClick = {
-                                onDismiss()
-                                onOpenNote(note.id)
-                            }) {
-                                Column(modifier = Modifier.padding(14.dp)) {
-                                    Text(
-                                        text = note.title.ifBlank { "Untitled Note" },
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    if (note.content.isNotBlank()) {
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = note.content.take(100),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2
-                                        )
-                                    }
+                            GlassCard(
+                                onClick = {
+                                    onDismiss()
+                                    onOpenNote(note.id)
+                                },
+                                contentPadding = PaddingValues(14.dp)
+                            ) {
+                                Text(
+                                    text = note.title.ifBlank { "Untitled Note" },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (note.content.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "${note.category} • ${DateTimeUtils.formatTimestamp(note.updatedAt)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = note.content.take(100),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "${note.category} • ${DateTimeUtils.formatTimestamp(note.updatedAt)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }

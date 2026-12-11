@@ -2,8 +2,11 @@ package com.dayflow.app.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
@@ -11,10 +14,9 @@ import androidx.glance.appwidget.CheckBox
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -25,6 +27,7 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
@@ -33,117 +36,150 @@ import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.domain.model.TaskStatus
 
 class MediumDayflowWidget : GlanceAppWidget() {
+    override val stateDefinition = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snapshot = WidgetDataLoader.load(context)
+        val initialSnapshot = WidgetDataLoader.load(context)
         provideContent {
-            MediumWidgetContent(snapshot)
+            currentState<Preferences>()[WIDGET_REFRESH_KEY]
+            val snapshot by WidgetDataLoader.observe(context).collectAsState(initial = initialSnapshot)
+            MediumWidgetContent(context, snapshot)
         }
     }
 }
 
 @Composable
-private fun MediumWidgetContent(snapshot: WidgetSnapshot) {
-    Column(
+private fun MediumWidgetContent(context: Context, snapshot: WidgetSnapshot) {
+    val openApp = openAppAction(context)
+
+    Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .cornerRadius(20.dp)
-            .background(WidgetPalette.surface)
-            .padding(14.dp)
+            .cornerRadius(22.dp)
+            .background(WidgetPalette.glassBorder)
+            .clickable(openApp)
+            .padding(1.5.dp)
     ) {
-        Row(
+        Column(
             modifier = GlanceModifier
-                .fillMaxWidth()
-                .clickable(openAppAction()),
-            verticalAlignment = Alignment.Vertical.CenterVertically
+                .fillMaxSize()
+                .cornerRadius(20.5.dp)
+                .background(WidgetPalette.glassShell)
+                .clickable(openApp)
+                .padding(14.dp)
         ) {
-            Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(
-                    text = "Today • ${DateTimeUtils.formatDate(snapshot.today)}",
-                    style = TextStyle(
-                        color = WidgetPalette.textPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    maxLines = 1
-                )
-            }
-            Box(
+            Row(
                 modifier = GlanceModifier
-                    .cornerRadius(10.dp)
-                    .background(WidgetPalette.surfaceVariant)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .fillMaxWidth()
+                    .clickable(openApp),
+                verticalAlignment = Alignment.Vertical.CenterVertically
             ) {
-                Text(
-                    text = "${snapshot.remainingCount} left",
-                    style = TextStyle(
-                        color = WidgetPalette.primary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(
+                        text = "Today • ${DateTimeUtils.formatDate(snapshot.today)}",
+                        style = TextStyle(
+                            color = WidgetPalette.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 1
                     )
-                )
-            }
-        }
-        Spacer(modifier = GlanceModifier.height(8.dp))
-
-        if (snapshot.todayTasks.isEmpty()) {
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .clickable(openQuickAddAction()),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "All clear today — tap to add a task",
-                    style = TextStyle(
-                        color = WidgetPalette.textSecondary,
-                        fontSize = 12.sp
-                    )
-                )
-            }
-        } else {
-            LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                items(snapshot.todayTasks.take(6), itemId = { it.task.id }) { details ->
-                    val task = details.task
-                    val isDone = task.status == TaskStatus.COMPLETED
-                    Row(
-                        modifier = GlanceModifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.Vertical.CenterVertically
-                    ) {
-                        CheckBox(
-                            checked = isDone,
-                            onCheckedChange = toggleTaskAction(task.id)
+                }
+                Box(
+                    modifier = GlanceModifier
+                        .cornerRadius(10.dp)
+                        .background(WidgetPalette.glassChip)
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "${snapshot.remainingCount} left",
+                        style = TextStyle(
+                            color = WidgetPalette.primary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = GlanceModifier.width(6.dp))
-                        Column(
+                    )
+                }
+            }
+
+            Spacer(modifier = GlanceModifier.height(8.dp))
+
+            if (snapshot.todayTasks.isEmpty()) {
+                Box(
+                    modifier = GlanceModifier
+                        .fillMaxSize()
+                        .cornerRadius(14.dp)
+                        .background(WidgetPalette.glassInnerCard)
+                        .clickable(openApp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "All clear today — tap anywhere to open DAYFLOW",
+                        style = TextStyle(
+                            color = WidgetPalette.textSecondary,
+                            fontSize = 12.sp
+                        )
+                    )
+                }
+            } else {
+                // Bounded Column keeps all empty space below items clickable to open the app
+                Column(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .clickable(openApp)
+                ) {
+                    snapshot.todayTasks.take(4).forEach { details ->
+                        val task = details.task
+                        val isDone = task.status == TaskStatus.COMPLETED
+                        Row(
                             modifier = GlanceModifier
-                                .defaultWeight()
-                                .clickable(openTaskAction(task.id))
+                                .fillMaxWidth()
+                                .padding(vertical = 2.5.dp)
+                                .cornerRadius(12.dp)
+                                .background(WidgetPalette.glassInnerCard)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.Vertical.CenterVertically
                         ) {
-                            Text(
-                                text = task.title,
-                                style = TextStyle(
-                                    color = if (isDone) WidgetPalette.textSecondary else WidgetPalette.textPrimary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
-                                ),
-                                maxLines = 1
+                            CheckBox(
+                                checked = isDone,
+                                onCheckedChange = toggleTaskAction(task.id)
                             )
-                            task.startTime?.let {
+                            Spacer(modifier = GlanceModifier.width(6.dp))
+                            Column(
+                                modifier = GlanceModifier
+                                    .defaultWeight()
+                                    .clickable(openTaskAction(context, task.id))
+                            ) {
                                 Text(
-                                    text = DateTimeUtils.formatTime(it),
+                                    text = task.title,
                                     style = TextStyle(
-                                        color = WidgetPalette.textSecondary,
-                                        fontSize = 10.sp
+                                        color = if (isDone) WidgetPalette.textSecondary else WidgetPalette.textPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
                                     ),
                                     maxLines = 1
                                 )
+                                task.startTime?.let {
+                                    Text(
+                                        text = DateTimeUtils.formatTime(it),
+                                        style = TextStyle(
+                                            color = WidgetPalette.textSecondary,
+                                            fontSize = 10.sp
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
                 }
+                Spacer(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .defaultWeight()
+                        .clickable(openApp)
+                )
             }
         }
     }

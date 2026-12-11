@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Timer
@@ -31,7 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -59,9 +61,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dayflow.app.core.designsystem.DayflowCard
+import com.dayflow.app.BuildConfig
+import com.dayflow.app.core.designsystem.GlassButton
+import com.dayflow.app.core.designsystem.GlassCard
+import com.dayflow.app.core.designsystem.GlassTextField
 import com.dayflow.app.core.designsystem.SageGreen
 import com.dayflow.app.core.designsystem.SoftBlue
+import com.dayflow.app.core.designsystem.SoftLavender
 import com.dayflow.app.core.designsystem.StatusBadge
 import com.dayflow.app.core.designsystem.SuccessGreen
 import com.dayflow.app.core.designsystem.WarningAmber
@@ -128,27 +134,38 @@ fun ProfileScreen(
         viewModel.clearStatusMessage()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 164.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 Column {
                     Text("Profile & Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("DAYFLOW • Your Day. Your Plan. Your Flow.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "DAYFLOW v${BuildConfig.VERSION_NAME} • Your Day. Your Plan. Your Flow.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
-            // Quick shortcuts to Analytics & Focus Mode
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    DayflowCard(onClick = onOpenAnalytics, modifier = Modifier.weight(1f)) {
-                        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GlassCard(
+                        onClick = onOpenAnalytics,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Analytics, contentDescription = null, tint = SoftBlue)
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
@@ -157,8 +174,12 @@ fun ProfileScreen(
                             }
                         }
                     }
-                    DayflowCard(onClick = onOpenFocus, modifier = Modifier.weight(1f)) {
-                        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GlassCard(
+                        onClick = onOpenFocus,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Timer, contentDescription = null, tint = SageGreen)
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
@@ -170,22 +191,21 @@ fun ProfileScreen(
                 }
             }
 
-            // Personalization & Theme
             item {
-                DayflowCard {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassCard(elevated = true, contentPadding = PaddingValues(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Personalization", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
+                            GlassTextField(
                                 value = nameInput,
                                 onValueChange = { nameInput = it },
-                                label = { Text("Display name") },
-                                singleLine = true,
+                                label = "Display name",
+                                placeholder = "Achiever",
                                 modifier = Modifier.weight(1f)
                             )
-                            Button(
+                            GlassButton(
                                 onClick = { viewModel.updateUserName(nameInput) },
-                                shape = RoundedCornerShape(12.dp)
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
                             ) {
                                 Text("Save")
                             }
@@ -222,10 +242,9 @@ fun ProfileScreen(
                 }
             }
 
-            // Summaries & Focus defaults
             item {
-                DayflowCard {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassCard(contentPadding = PaddingValues(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Daily Summaries & Focus", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
                         Row(
@@ -301,10 +320,9 @@ fun ProfileScreen(
                 }
             }
 
-            // Android 13 / OxygenOS 13 Notification & Battery Guide
             item {
-                DayflowCard {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassCard(contentPadding = PaddingValues(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(8.dp))
@@ -352,10 +370,78 @@ fun ProfileScreen(
                 }
             }
 
-            // Local Backup & Restore (SAF JSON)
+            // Debug-only Reminder Diagnostics & Test Panel
+            if (BuildConfig.DEBUG) {
+                item {
+                    GlassCard(
+                        tintColor = SoftLavender.copy(alpha = 0.16f),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.BugReport, contentDescription = null, tint = SoftLavender)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Debug Reminder Tester", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("POST_NOTIFICATIONS", style = MaterialTheme.typography.bodySmall)
+                                StatusBadge(
+                                    label = if (hasNotifPermission) "Granted" else "Denied",
+                                    color = if (hasNotifPermission) SuccessGreen else WarningAmber
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Exact Alarm Availability", style = MaterialTheme.typography.bodySmall)
+                                StatusBadge(
+                                    label = if (canExactAlarm) "Available" else "Inexact Fallback",
+                                    color = if (canExactAlarm) SuccessGreen else WarningAmber
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Pending Reminder Records", style = MaterialTheme.typography.bodySmall)
+                                StatusBadge(
+                                    label = "${state.pendingReminderCount} active",
+                                    color = SoftBlue
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                GlassButton(
+                                    onClick = viewModel::sendTestNotificationNow,
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                                ) {
+                                    Text("Notify Now")
+                                }
+                                OutlinedButton(
+                                    onClick = viewModel::scheduleTestReminderInOneMinute,
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Rounded.Alarm, contentDescription = null, modifier = Modifier.width(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Alarm +1m")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
-                DayflowCard {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassCard(contentPadding = PaddingValues(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Local Backup & Restore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
                             text = "Export all tasks, subtasks, reminders, notes, focus sessions, and preferences to a local JSON file.",
@@ -366,9 +452,8 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Button(
+                            GlassButton(
                                 onClick = { exportLauncher.launch("dayflow-backup-${LocalDate.now()}.json") },
-                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Rounded.Upload, contentDescription = null)
@@ -377,12 +462,12 @@ fun ProfileScreen(
                             }
                             OutlinedButton(
                                 onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Rounded.Download, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Restore JSON")
+                                Text("Restore JSON", maxLines = 1)
                             }
                         }
                     }
@@ -394,7 +479,7 @@ fun ProfileScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 84.dp)
+                .padding(bottom = 100.dp)
         )
     }
 
@@ -474,7 +559,12 @@ private fun PermissionStatusRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+            )
             StatusBadge(
                 label = if (isGranted) "Enabled" else "Recommended",
                 color = if (isGranted) SuccessGreen else WarningAmber
