@@ -23,7 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.dayflow.app.core.designsystem.GlassCard
+import com.dayflow.app.core.designsystem.DayflowGlassCard
+import com.dayflow.app.core.designsystem.DayflowRadius
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.focus.FocusTimerState
 
@@ -36,12 +37,13 @@ fun FocusTimerBanner(
 ) {
     if (!state.isActive) return
 
-    GlassCard(
+    DayflowGlassCard(
         modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         onClick = onOpenFocus,
         elevated = true,
-        cornerRadius = 18.dp,
-        tintColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f),
+        cornerRadius = DayflowRadius.md,
+        tintColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.90f),
+        contentColor = MaterialTheme.colorScheme.onPrimary,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Row(

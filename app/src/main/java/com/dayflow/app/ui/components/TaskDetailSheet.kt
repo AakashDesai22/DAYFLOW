@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
@@ -27,16 +26,12 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,11 +45,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.dayflow.app.core.designsystem.DangerRed
-import com.dayflow.app.core.designsystem.GlassBottomSheet
-import com.dayflow.app.core.designsystem.GlassButton
-import com.dayflow.app.core.designsystem.GlassCard
+import com.dayflow.app.core.designsystem.DayflowButtonStyle
+import com.dayflow.app.core.designsystem.DayflowGlassBottomSheet
+import com.dayflow.app.core.designsystem.DayflowGlassButton
+import com.dayflow.app.core.designsystem.DayflowGlassCard
+import com.dayflow.app.core.designsystem.DayflowGlassDialog
+import com.dayflow.app.core.designsystem.DayflowGlassIconButton
+import com.dayflow.app.core.designsystem.DayflowRadius
 import com.dayflow.app.core.designsystem.StatusBadge
-import com.dayflow.app.core.designsystem.SuccessGreen
 import com.dayflow.app.core.designsystem.badgeColor
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.domain.model.RecurrenceType
@@ -79,7 +77,7 @@ fun TaskDetailSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var confirmDelete by remember { mutableStateOf(false) }
 
-    GlassBottomSheet(
+    DayflowGlassBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
@@ -95,27 +93,25 @@ fun TaskDetailSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
                     StatusBadge(label = task.status.label, color = task.status.badgeColor())
                     StatusBadge(label = task.priority.label, color = task.priority.badgeColor())
                     details.category?.let { cat ->
                         StatusBadge(label = cat.name, color = Color(cat.colorHex))
                     }
                 }
-                Row {
-                    IconButton(onClick = onEdit) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Edit")
-                    }
-                    IconButton(onClick = onDuplicate) {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Duplicate")
-                    }
-                    IconButton(onClick = { confirmDelete = true }) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = DangerRed)
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DayflowGlassIconButton(onClick = onEdit, icon = Icons.Rounded.Edit, contentDescription = "Edit", size = 36.dp)
+                    DayflowGlassIconButton(onClick = onDuplicate, icon = Icons.Rounded.ContentCopy, contentDescription = "Duplicate", size = 36.dp)
+                    DayflowGlassIconButton(onClick = { confirmDelete = true }, icon = Icons.Rounded.Delete, contentDescription = "Delete", tint = DangerRed, size = 36.dp)
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = task.title,
                 style = MaterialTheme.typography.headlineSmall,
@@ -144,7 +140,7 @@ fun TaskDetailSheet(
 
             if (task.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))
-                GlassCard(cornerRadius = 16.dp, contentPadding = PaddingValues(12.dp)) {
+                DayflowGlassCard(cornerRadius = DayflowRadius.md, contentPadding = PaddingValues(12.dp)) {
                     Text(
                         text = task.description,
                         style = MaterialTheme.typography.bodyLarge
@@ -157,10 +153,9 @@ fun TaskDetailSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                GlassButton(
+                DayflowGlassButton(
                     onClick = onToggleComplete,
-                    containerColor = if (task.status == TaskStatus.COMPLETED) MaterialTheme.colorScheme.surfaceVariant else SuccessGreen,
-                    contentColor = if (task.status == TaskStatus.COMPLETED) MaterialTheme.colorScheme.onSurface else Color.White,
+                    style = if (task.status == TaskStatus.COMPLETED) DayflowButtonStyle.TONAL else DayflowButtonStyle.SUCCESS,
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -169,12 +164,12 @@ fun TaskDetailSheet(
                 }
 
                 if (task.status != TaskStatus.COMPLETED && task.status != TaskStatus.CANCELLED) {
-                    OutlinedButton(
+                    DayflowGlassButton(
                         onClick = {
                             val next = if (task.status == TaskStatus.ONGOING) TaskStatus.PENDING else TaskStatus.ONGOING
                             onSetStatus(next)
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        style = DayflowButtonStyle.TONAL,
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
@@ -189,9 +184,9 @@ fun TaskDetailSheet(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
+            DayflowGlassButton(
                 onClick = onStartFocus,
-                shape = RoundedCornerShape(16.dp),
+                style = DayflowButtonStyle.TONAL,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -254,7 +249,7 @@ fun TaskDetailSheet(
                 Text("Linked Notes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(6.dp))
                 details.linkedNotes.forEach { note ->
-                    GlassCard(
+                    DayflowGlassCard(
                         onClick = { onOpenNote(note.id) },
                         modifier = Modifier.padding(vertical = 4.dp),
                         contentPadding = PaddingValues(12.dp)
@@ -284,21 +279,29 @@ fun TaskDetailSheet(
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        DayflowGlassDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete task?") },
-            text = { Text("This removes \"${task.title}\" and cancels its scheduled reminders.") },
+            title = "Delete task?",
             confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onDelete()
-                }) {
-                    Text("Delete", color = DangerRed)
-                }
+                DayflowGlassButton(
+                    onClick = {
+                        confirmDelete = false
+                        onDelete()
+                    },
+                    style = DayflowButtonStyle.DANGER
+                ) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                DayflowGlassButton(
+                    onClick = { confirmDelete = false },
+                    style = DayflowButtonStyle.TONAL
+                ) { Text("Cancel") }
             }
-        )
+        ) {
+            Text(
+                text = "This removes \"${task.title}\" and cancels its scheduled reminders.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 }

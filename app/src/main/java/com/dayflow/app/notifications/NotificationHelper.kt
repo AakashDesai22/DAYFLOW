@@ -28,6 +28,7 @@ class NotificationHelper @Inject constructor(
         const val NOTIF_ID_MORNING = 900001
         const val NOTIF_ID_EVENING = 900002
         const val NOTIF_ID_OVERDUE = 900003
+        const val NOTIF_ID_FOCUS = 900004
         const val NOTIF_ID_TEST = 900099
     }
 
@@ -253,6 +254,41 @@ class NotificationHelper @Inject constructor(
         try {
             NotificationManagerCompat.from(context).notify(NOTIF_ID_OVERDUE, notification)
         } catch (_: SecurityException) {
+        }
+    }
+
+    fun showFocusCompletedNotification(taskTitle: String, durationSeconds: Long) {
+        if (!PermissionHelper.hasNotificationPermission(context)) return
+        NotificationChannels.ensureChannels(context)
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_TAB, "focus")
+        }
+        val openPending = PendingIntent.getActivity(
+            context,
+            NOTIF_ID_FOCUS,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val label = taskTitle.ifBlank { "Deep Focus" }
+        val durationText = DateTimeUtils.formatDurationSeconds(durationSeconds)
+        val notification = NotificationCompat.Builder(context, NotificationChannels.CHANNEL_FOCUS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Focus Session Complete")
+            .setContentText("Finished $durationText • $label")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setAutoCancel(true)
+            .setContentIntent(openPending)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIF_ID_FOCUS, notification)
+            Log.i(ReminderScheduler.TAG, "Focus completion notification posted: $label ($durationText)")
+        } catch (e: SecurityException) {
+            Log.e(ReminderScheduler.TAG, "Focus completion notification failed", e)
         }
     }
 

@@ -25,22 +25,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -74,11 +71,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.core.designsystem.DangerRed
+import com.dayflow.app.core.designsystem.DayflowButtonStyle
+import com.dayflow.app.core.designsystem.DayflowGlassButton
+import com.dayflow.app.core.designsystem.DayflowGlassCard
+import com.dayflow.app.core.designsystem.DayflowGlassChip
+import com.dayflow.app.core.designsystem.DayflowGlassDialog
+import com.dayflow.app.core.designsystem.DayflowGlassIconButton
+import com.dayflow.app.core.designsystem.DayflowGlassSectionHeader
+import com.dayflow.app.core.designsystem.DayflowGlassSegmentedRow
+import com.dayflow.app.core.designsystem.DayflowGlassTaskCard
+import com.dayflow.app.core.designsystem.DayflowRadius
+import com.dayflow.app.core.designsystem.DayflowSpacing
 import com.dayflow.app.core.designsystem.EmptyStateCard
-import com.dayflow.app.core.designsystem.GlassCard
-import com.dayflow.app.core.designsystem.GlassIconButton
-import com.dayflow.app.core.designsystem.GlassTaskCard
 import com.dayflow.app.core.designsystem.LocalDayflowColors
+import com.dayflow.app.core.designsystem.OngoingLavender
 import com.dayflow.app.core.designsystem.SoftBlue
 import com.dayflow.app.core.designsystem.StatusBadge
 import com.dayflow.app.core.designsystem.SuccessGreen
@@ -151,7 +157,12 @@ fun CalendarScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 164.dp),
+            contentPadding = PaddingValues(
+                start = DayflowSpacing.lg,
+                end = DayflowSpacing.lg,
+                top = DayflowSpacing.md,
+                bottom = DayflowSpacing.bottomBarClearance
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -162,36 +173,29 @@ fun CalendarScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Calendar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        TextButton(onClick = viewModel::goToToday) {
-                            Text("Today")
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        CalendarViewMode.entries.forEachIndexed { index, mode ->
-                            SegmentedButton(
-                                selected = state.viewMode == mode,
-                                onClick = { viewModel.setViewMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = CalendarViewMode.entries.size
-                                )
-                            ) {
-                                Text(mode.label)
-                            }
-                        }
+                        DayflowGlassChip(
+                            label = "Today",
+                            selected = state.selectedDate == LocalDate.now(),
+                            onClick = viewModel::goToToday
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
+
+                    DayflowGlassSegmentedRow(
+                        options = CalendarViewMode.entries.map { it.label },
+                        selectedIndex = CalendarViewMode.entries.indexOf(state.viewMode),
+                        onSelect = { idx -> viewModel.setViewMode(CalendarViewMode.entries[idx]) }
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GlassIconButton(
+                        DayflowGlassIconButton(
                             onClick = viewModel::navigatePrevious,
                             icon = Icons.Rounded.ChevronLeft,
                             contentDescription = "Previous",
@@ -212,7 +216,7 @@ fun CalendarScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
                         )
-                        GlassIconButton(
+                        DayflowGlassIconButton(
                             onClick = viewModel::navigateNext,
                             icon = Icons.Rounded.ChevronRight,
                             contentDescription = "Next",
@@ -307,20 +311,17 @@ fun CalendarScreen(
 
             if (state.viewMode != CalendarViewMode.DAY) {
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = DateTimeUtils.formatFullDate(state.selectedDate),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        TextButton(onClick = { onCreateTaskForDate(state.selectedDate) }) {
-                            Text("+ Add")
+                    DayflowGlassSectionHeader(
+                        title = DateTimeUtils.formatFullDate(state.selectedDate),
+                        trailing = {
+                            DayflowGlassChip(
+                                label = "Add",
+                                selected = false,
+                                leadingIcon = Icons.Rounded.Add,
+                                onClick = { onCreateTaskForDate(state.selectedDate) }
+                            )
                         }
-                    }
+                    )
                 }
 
                 if (state.selectedDateTasks.isEmpty()) {
@@ -328,7 +329,7 @@ fun CalendarScreen(
                         EmptyStateCard(
                             icon = Icons.Rounded.CalendarMonth,
                             title = "No tasks on ${DateTimeUtils.formatDate(state.selectedDate)}",
-                            subtitle = "Tap + Add to schedule a task for this day."
+                            subtitle = "Tap Add to schedule a task for this day."
                         )
                     }
                 } else {
@@ -365,33 +366,25 @@ fun CalendarScreen(
             if (state.overdueTasks.isNotEmpty()) {
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Warning, contentDescription = null, tint = DangerRed, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Overdue (${state.overdueTasks.size})",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = DangerRed
+                    DayflowGlassSectionHeader(
+                        title = "Overdue (${state.overdueTasks.size})",
+                        icon = Icons.Rounded.Warning,
+                        iconTint = DangerRed,
+                        trailing = {
+                            DayflowGlassChip(
+                                label = "All to Today",
+                                selected = false,
+                                leadingIcon = Icons.Rounded.EventRepeat,
+                                onClick = viewModel::rescheduleAllOverdueToToday
                             )
                         }
-                        TextButton(onClick = viewModel::rescheduleAllOverdueToToday) {
-                            Icon(Icons.Rounded.EventRepeat, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("All to Today")
-                        }
-                    }
+                    )
                 }
 
                 items(state.overdueTasks, key = { "overdue_${it.task.id}" }) { details ->
-                    GlassCard(
+                    DayflowGlassCard(
                         onClick = { onOpenTask(details) },
-                        cornerRadius = 18.dp,
+                        cornerRadius = DayflowRadius.md,
                         contentPadding = PaddingValues(12.dp)
                     ) {
                         Row(
@@ -406,11 +399,17 @@ fun CalendarScreen(
                                     color = DangerRed
                                 )
                             }
-                            TextButton(onClick = { viewModel.rescheduleTaskTo(details, LocalDate.now(), null) }) {
-                                Text("Today")
-                            }
-                            TextButton(onClick = { overdueDatePickerTask = details }) {
-                                Text("Pick Date")
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                DayflowGlassChip(
+                                    label = "Today",
+                                    selected = false,
+                                    onClick = { viewModel.rescheduleTaskTo(details, LocalDate.now(), null) }
+                                )
+                                DayflowGlassChip(
+                                    label = "Pick",
+                                    selected = false,
+                                    onClick = { overdueDatePickerTask = details }
+                                )
                             }
                         }
                     }
@@ -428,7 +427,7 @@ fun CalendarScreen(
                             (localPos.y - 60f).roundToInt()
                         )
                     },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(DayflowRadius.md),
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shadowElevation = 12.dp
@@ -460,28 +459,27 @@ fun CalendarScreen(
     pendingConfirmation?.let { pending ->
         val newTimeLabel = pending.targetHour?.let { DateTimeUtils.formatTime(LocalTime.of(it, 0)) }
             ?: DateTimeUtils.formatTime(pending.task.task.startTime)
-        AlertDialog(
+        DayflowGlassDialog(
             onDismissRequest = { pendingConfirmation = null },
-            title = { Text("Reschedule task?") },
-            text = {
-                Text(
-                    "Move \"${pending.task.task.title}\" to ${DateTimeUtils.formatFullDate(pending.targetDate)} ($newTimeLabel)? Reminders will be updated automatically."
-                )
-            },
+            title = "Reschedule task?",
             confirmButton = {
-                TextButton(onClick = {
+                DayflowGlassButton(onClick = {
                     viewModel.rescheduleTaskTo(pending.task, pending.targetDate, pending.targetHour)
                     pendingConfirmation = null
-                }) {
-                    Text("Move")
-                }
+                }) { Text("Move") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingConfirmation = null }) {
-                    Text("Cancel")
-                }
+                DayflowGlassButton(
+                    onClick = { pendingConfirmation = null },
+                    style = DayflowButtonStyle.TONAL
+                ) { Text("Cancel") }
             }
-        )
+        ) {
+            Text(
+                "Move \"${pending.task.task.title}\" to ${DateTimeUtils.formatFullDate(pending.targetDate)} ($newTimeLabel)? Reminders will be updated automatically.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 
     overdueDatePickerTask?.let { details ->
@@ -524,7 +522,7 @@ private fun MonthGridCard(
     val totalCells = ((leadingEmpty + daysInMonth + 6) / 7) * 7
     val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-    GlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
+    DayflowGlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
         Row(modifier = Modifier.fillMaxWidth()) {
             dayNames.forEach { day ->
                 Text(
@@ -596,10 +594,11 @@ private fun MonthGridCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 dayTasks.take(3).forEach { item ->
-                                    val dotColor = if (item.task.status == TaskStatus.COMPLETED) {
-                                        SuccessGreen
-                                    } else {
-                                        item.category?.let { Color(it.colorHex) } ?: SoftBlue
+                                    val dotColor = when (item.task.status) {
+                                        TaskStatus.COMPLETED -> SuccessGreen
+                                        TaskStatus.OVERDUE -> DangerRed
+                                        TaskStatus.ONGOING -> OngoingLavender
+                                        else -> item.category?.let { Color(it.colorHex) } ?: SoftBlue
                                     }
                                     Box(
                                         modifier = Modifier
@@ -637,7 +636,7 @@ private fun WeekGridCard(
     val timeBlocks = listOf(8, 10, 12, 14, 16, 18, 20)
     val ext = LocalDayflowColors.current
 
-    GlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
+    DayflowGlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -680,14 +679,17 @@ private fun WeekGridCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         dayTasks.take(3).forEach { item ->
+                            val weekDotColor = when (item.task.status) {
+                                TaskStatus.COMPLETED -> SuccessGreen
+                                TaskStatus.OVERDUE -> DangerRed
+                                TaskStatus.ONGOING -> OngoingLavender
+                                else -> item.category?.let { Color(it.colorHex) } ?: SoftBlue
+                            }
                             Box(
                                 modifier = Modifier
                                     .size(5.dp)
                                     .clip(CircleShape)
-                                    .background(
-                                        if (isSelected) Color.White
-                                        else item.category?.let { Color(it.colorHex) } ?: SoftBlue
-                                    )
+                                    .background(if (isSelected) Color.White else weekDotColor)
                             )
                         }
                     }
@@ -775,7 +777,7 @@ private fun DayTimelineCard(
     val hours = (6..22).toList()
     val ext = LocalDayflowColors.current
 
-    GlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
+    DayflowGlassCard(elevated = true, contentPadding = PaddingValues(14.dp)) {
         if (anytimeTasks.isNotEmpty()) {
             Text("Anytime", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(6.dp))
@@ -896,9 +898,12 @@ private fun MiniDraggableSlotChip(
             )
             StatusBadge(label = details.task.status.label, color = details.task.status.badgeColor())
             if (onToggleComplete != null) {
-                TextButton(onClick = onToggleComplete) {
-                    Text(if (isDone) "Undo" else "Done", style = MaterialTheme.typography.labelSmall)
-                }
+                Spacer(modifier = Modifier.width(4.dp))
+                DayflowGlassChip(
+                    label = if (isDone) "Undo" else "Done",
+                    selected = isDone,
+                    onClick = onToggleComplete
+                )
             }
         }
     }
@@ -933,7 +938,7 @@ private fun DraggableTaskAgendaCard(
                 )
             }
     ) {
-        GlassTaskCard(
+        DayflowGlassTaskCard(
             details = details,
             onToggleComplete = onToggleComplete,
             onClick = onClick

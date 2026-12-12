@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -28,18 +27,14 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NoteAlt
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,11 +52,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.core.designsystem.DangerRed
+import com.dayflow.app.core.designsystem.DayflowButtonStyle
+import com.dayflow.app.core.designsystem.DayflowGlassBottomSheet
+import com.dayflow.app.core.designsystem.DayflowGlassButton
+import com.dayflow.app.core.designsystem.DayflowGlassCard
+import com.dayflow.app.core.designsystem.DayflowGlassChip
+import com.dayflow.app.core.designsystem.DayflowGlassDialog
+import com.dayflow.app.core.designsystem.DayflowGlassIconButton
+import com.dayflow.app.core.designsystem.DayflowGlassSectionHeader
+import com.dayflow.app.core.designsystem.DayflowGlassTextField
+import com.dayflow.app.core.designsystem.DayflowRadius
+import com.dayflow.app.core.designsystem.DayflowSpacing
 import com.dayflow.app.core.designsystem.EmptyStateCard
-import com.dayflow.app.core.designsystem.GlassBottomSheet
-import com.dayflow.app.core.designsystem.GlassButton
-import com.dayflow.app.core.designsystem.GlassCard
-import com.dayflow.app.core.designsystem.GlassTextField
 import com.dayflow.app.core.designsystem.SoftBlue
 import com.dayflow.app.core.designsystem.StatusBadge
 import com.dayflow.app.core.designsystem.WarningAmber
@@ -106,7 +108,7 @@ fun NotesScreen(
             .fillMaxSize()
             .navigationBarsPadding()
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = DayflowSpacing.lg, vertical = DayflowSpacing.md)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -120,7 +122,7 @@ fun NotesScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                GlassButton(
+                DayflowGlassButton(
                     onClick = {
                         editingNote = NoteEntity(title = "", content = "")
                         showEditor = true
@@ -135,7 +137,7 @@ fun NotesScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            GlassTextField(
+            DayflowGlassTextField(
                 value = state.searchQuery,
                 onValueChange = viewModel::updateSearch,
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
@@ -158,10 +160,10 @@ fun NotesScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     state.categories.forEach { cat ->
-                        FilterChip(
+                        DayflowGlassChip(
+                            label = cat,
                             selected = state.selectedCategory == cat,
-                            onClick = { viewModel.selectCategory(cat) },
-                            label = { Text(cat) }
+                            onClick = { viewModel.selectCategory(cat) }
                         )
                     }
                 }
@@ -175,26 +177,26 @@ fun NotesScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 164.dp),
+                contentPadding = PaddingValues(
+                    start = DayflowSpacing.lg,
+                    end = DayflowSpacing.lg,
+                    bottom = DayflowSpacing.bottomBarClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (state.recentNotes.isNotEmpty() && state.searchQuery.isBlank() && state.selectedCategory == null) {
                     item {
-                        Text(
-                            text = "Recently Edited",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        DayflowGlassSectionHeader(title = "Recently Edited")
                         Spacer(modifier = Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(state.recentNotes, key = { "recent_${it.id}" }) { note ->
-                                GlassCard(
+                                DayflowGlassCard(
                                     onClick = {
                                         editingNote = note
                                         showEditor = true
                                     },
                                     elevated = true,
-                                    cornerRadius = 18.dp,
+                                    cornerRadius = DayflowRadius.md,
                                     contentPadding = PaddingValues(13.dp),
                                     modifier = Modifier.width(205.dp)
                                 ) {
@@ -220,11 +222,7 @@ fun NotesScreen(
                 }
 
                 item {
-                    Text(
-                        text = "All Notes (${state.notes.size})",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    DayflowGlassSectionHeader(title = "All Notes (${state.notes.size})")
                 }
 
                 if (state.notes.isEmpty()) {
@@ -284,10 +282,10 @@ private fun NoteListCard(
     onClick: () -> Unit,
     onTogglePin: () -> Unit
 ) {
-    GlassCard(
+    DayflowGlassCard(
         onClick = onClick,
         elevated = note.isPinned,
-        cornerRadius = 20.dp,
+        cornerRadius = DayflowRadius.lg,
         contentPadding = PaddingValues(14.dp)
     ) {
         Row(
@@ -407,7 +405,7 @@ private fun NoteEditorSheet(
         saveStatus = "Auto-saved"
     }
 
-    GlassBottomSheet(
+    DayflowGlassBottomSheet(
         onDismissRequest = {
             scope.launch {
                 if (title.isNotBlank() || content.isNotBlank()) {
@@ -445,26 +443,35 @@ private fun NoteEditorSheet(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
-                Row {
-                    IconButton(onClick = { isPinned = !isPinned }) {
-                        Icon(
-                            Icons.Rounded.PushPin,
-                            contentDescription = "Pin",
-                            tint = if (isPinned) WarningAmber else MaterialTheme.colorScheme.onSurfaceVariant
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DayflowGlassIconButton(
+                        onClick = { isPinned = !isPinned },
+                        icon = Icons.Rounded.PushPin,
+                        contentDescription = "Pin",
+                        tint = if (isPinned) WarningAmber else MaterialTheme.colorScheme.onSurfaceVariant,
+                        size = 36.dp
+                    )
+                    if (currentId != 0L) {
+                        DayflowGlassIconButton(
+                            onClick = { confirmDelete = true },
+                            icon = Icons.Rounded.Delete,
+                            contentDescription = "Delete",
+                            tint = DangerRed,
+                            size = 36.dp
                         )
                     }
-                    if (currentId != 0L) {
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = DangerRed)
-                        }
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close")
-                    }
+                    DayflowGlassIconButton(
+                        onClick = onDismiss,
+                        icon = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        size = 36.dp
+                    )
                 }
             }
 
-            GlassTextField(
+            Spacer(modifier = Modifier.height(8.dp))
+
+            DayflowGlassTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = "Title",
@@ -472,7 +479,7 @@ private fun NoteEditorSheet(
             )
             Spacer(modifier = Modifier.height(10.dp))
 
-            GlassTextField(
+            DayflowGlassTextField(
                 value = content,
                 onValueChange = { content = it },
                 label = "Content",
@@ -487,14 +494,14 @@ private fun NoteEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                GlassTextField(
+                DayflowGlassTextField(
                     value = category,
                     onValueChange = { category = it },
                     label = "Category",
                     placeholder = "General",
                     modifier = Modifier.weight(1f)
                 )
-                GlassTextField(
+                DayflowGlassTextField(
                     value = tags,
                     onValueChange = { tags = it },
                     label = "Tags (comma)",
@@ -506,9 +513,9 @@ private fun NoteEditorSheet(
             Spacer(modifier = Modifier.height(12.dp))
             Box {
                 val linkedTitle = tasksForLinking.firstOrNull { it.task.id == linkedTaskId }?.task?.title
-                OutlinedButton(
+                DayflowGlassButton(
                     onClick = { showTaskDropdown = true },
-                    shape = RoundedCornerShape(14.dp),
+                    style = DayflowButtonStyle.TONAL,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -538,21 +545,26 @@ private fun NoteEditorSheet(
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        DayflowGlassDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete note?") },
-            text = { Text("This note will be permanently deleted.") },
+            title = "Delete note?",
             confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onDelete(currentId)
-                }) {
-                    Text("Delete", color = DangerRed)
-                }
+                DayflowGlassButton(
+                    onClick = {
+                        confirmDelete = false
+                        onDelete(currentId)
+                    },
+                    style = DayflowButtonStyle.DANGER
+                ) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                DayflowGlassButton(
+                    onClick = { confirmDelete = false },
+                    style = DayflowButtonStyle.TONAL
+                ) { Text("Cancel") }
             }
-        )
+        ) {
+            Text("This note will be permanently deleted.", style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }

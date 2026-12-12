@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.dayflow.app.domain.model.ThemeMode
@@ -34,6 +35,17 @@ data class UserPreferences(
     val showCompletedTasksOnHome: Boolean = true
 )
 
+data class PersistedFocusSession(
+    val isActive: Boolean = false,
+    val isRunning: Boolean = false,
+    val taskId: Long? = null,
+    val taskTitle: String = "",
+    val targetDurationSeconds: Long = 25 * 60L,
+    val sessionStartMillis: Long = 0L,
+    val anchorElapsedSeconds: Long = 0L,
+    val segmentStartMillis: Long = 0L
+)
+
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
     @ApplicationContext private val context: Context
@@ -50,6 +62,14 @@ class UserPreferencesDataStore @Inject constructor(
         val OVERDUE_ALERTS = booleanPreferencesKey("overdue_alerts")
         val DEFAULT_FOCUS_MINUTES = intPreferencesKey("default_focus_minutes")
         val SHOW_COMPLETED_HOME = booleanPreferencesKey("show_completed_home")
+        val FOCUS_ACTIVE = booleanPreferencesKey("focus_is_active")
+        val FOCUS_RUNNING = booleanPreferencesKey("focus_is_running")
+        val FOCUS_TASK_ID = longPreferencesKey("focus_task_id")
+        val FOCUS_TASK_TITLE = stringPreferencesKey("focus_task_title")
+        val FOCUS_TARGET_SECONDS = longPreferencesKey("focus_target_seconds")
+        val FOCUS_START_MILLIS = longPreferencesKey("focus_session_start_millis")
+        val FOCUS_ANCHOR_ELAPSED = longPreferencesKey("focus_anchor_elapsed_seconds")
+        val FOCUS_SEGMENT_START = longPreferencesKey("focus_segment_start_millis")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -101,7 +121,48 @@ class UserPreferencesDataStore @Inject constructor(
     }
 
     suspend fun updateDefaultFocusMinutes(minutes: Int) {
-        context.dataStore.edit { it[Keys.DEFAULT_FOCUS_MINUTES] = minutes.coerceIn(5, 180) }
+        context.dataStore.edit { it[Keys.DEFAULT_FOCUS_MINUTES] = minutes.coerceIn(1, 480) }
+    }
+
+    suspend fun getFocusSession(): PersistedFocusSession {
+        val prefs = context.dataStore.data.first()
+        val rawTaskId = prefs[Keys.FOCUS_TASK_ID] ?: -1L
+        return PersistedFocusSession(
+            isActive = prefs[Keys.FOCUS_ACTIVE] ?: false,
+            isRunning = prefs[Keys.FOCUS_RUNNING] ?: false,
+            taskId = rawTaskId.takeIf { it > 0L },
+            taskTitle = prefs[Keys.FOCUS_TASK_TITLE] ?: "",
+            targetDurationSeconds = prefs[Keys.FOCUS_TARGET_SECONDS] ?: (25 * 60L),
+            sessionStartMillis = prefs[Keys.FOCUS_START_MILLIS] ?: 0L,
+            anchorElapsedSeconds = prefs[Keys.FOCUS_ANCHOR_ELAPSED] ?: 0L,
+            segmentStartMillis = prefs[Keys.FOCUS_SEGMENT_START] ?: 0L
+        )
+    }
+
+    suspend fun saveFocusSession(session: PersistedFocusSession) {
+        context.dataStore.edit {
+            it[Keys.FOCUS_ACTIVE] = session.isActive
+            it[Keys.FOCUS_RUNNING] = session.isRunning
+            it[Keys.FOCUS_TASK_ID] = session.taskId ?: -1L
+            it[Keys.FOCUS_TASK_TITLE] = session.taskTitle
+            it[Keys.FOCUS_TARGET_SECONDS] = session.targetDurationSeconds
+            it[Keys.FOCUS_START_MILLIS] = session.sessionStartMillis
+            it[Keys.FOCUS_ANCHOR_ELAPSED] = session.anchorElapsedSeconds
+            it[Keys.FOCUS_SEGMENT_START] = session.segmentStartMillis
+        }
+    }
+
+    suspend fun clearFocusSession() {
+        context.dataStore.edit {
+            it[Keys.FOCUS_ACTIVE] = false
+            it[Keys.FOCUS_RUNNING] = false
+            it[Keys.FOCUS_TASK_ID] = -1L
+            it[Keys.FOCUS_TASK_TITLE] = ""
+            it[Keys.FOCUS_TARGET_SECONDS] = 25 * 60L
+            it[Keys.FOCUS_START_MILLIS] = 0L
+            it[Keys.FOCUS_ANCHOR_ELAPSED] = 0L
+            it[Keys.FOCUS_SEGMENT_START] = 0L
+        }
     }
 
     suspend fun updateShowCompletedHome(show: Boolean) {
@@ -119,7 +180,7 @@ class UserPreferencesDataStore @Inject constructor(
             it[Keys.EVENING_HOUR] = prefs.eveningSummaryHour.coerceIn(0, 23)
             it[Keys.EVENING_MINUTE] = prefs.eveningSummaryMinute.coerceIn(0, 59)
             it[Keys.OVERDUE_ALERTS] = prefs.overdueAlertsEnabled
-            it[Keys.DEFAULT_FOCUS_MINUTES] = prefs.defaultFocusMinutes.coerceIn(5, 180)
+            it[Keys.DEFAULT_FOCUS_MINUTES] = prefs.defaultFocusMinutes.coerceIn(1, 480)
             it[Keys.SHOW_COMPLETED_HOME] = prefs.showCompletedTasksOnHome
         }
     }

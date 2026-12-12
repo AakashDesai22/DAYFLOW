@@ -16,7 +16,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.dayflow.app.domain.model.TaskPriority
 import com.dayflow.app.domain.model.TaskStatus
@@ -29,17 +28,18 @@ data class DayflowExtendedColors(
     val warning: Color = WarningAmber,
     val danger: Color = DangerRed,
     val accent: Color = SoftBlue,
-    val lavender: Color = SoftLavender,
+    val lavender: Color = Lavender,
     val secondary: Color = SageGreen,
+    val mint: Color = MutedMint,
     val cardBorder: Color = GlassBorderLight,
     val glassSurface: Color = GlassSurfaceLight,
     val glassElevated: Color = GlassElevatedLight,
     val glassTint: Color = GlassTintLight,
-    val bgTop: Color = IcyBlueLight,
+    val bgTop: Color = IcyBlue,
     val bgMid: Color = LavenderMistLight,
-    val bgBottom: Color = BlueGrayLight,
-    val ambientOrb1: Color = Color(0x5584A9F5),
-    val ambientOrb2: Color = Color(0x4DA794F0)
+    val bgBottom: Color = BackgroundLight,
+    val ambientOrb1: Color = Color(0x5283A9D5),
+    val ambientOrb2: Color = Color(0x57C8BDF2)
 )
 
 val LocalDayflowColors = staticCompositionLocalOf { DayflowExtendedColors() }
@@ -51,13 +51,13 @@ private val LightColorScheme = lightColorScheme(
     onPrimaryContainer = DeepNavy,
     secondary = SageGreen,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDDF1E9),
-    onSecondaryContainer = Color(0xFF1B3A2C),
-    tertiary = SoftLavender,
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFEBE6FD),
-    onTertiaryContainer = Color(0xFF2D225A),
-    background = CoolWhiteLight,
+    secondaryContainer = Color(0xFFDFF0E7),
+    onSecondaryContainer = Color(0xFF1D3B2C),
+    tertiary = Lavender,
+    onTertiary = DeepNavy,
+    tertiaryContainer = Color(0xFFEDE8FC),
+    onTertiaryContainer = Color(0xFF2E2359),
+    background = BackgroundLight,
     onBackground = TextPrimaryLight,
     surface = GlassElevatedLight,
     onSurface = TextPrimaryLight,
@@ -69,15 +69,15 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF9AB9FF),
+    primary = SoftBlue,
     onPrimary = DeepNavyDark,
-    primaryContainer = Color(0xFF283659),
+    primaryContainer = Color(0xFF28375A),
     onPrimaryContainer = Color(0xFFE2ECFF),
-    secondary = Color(0xFF79C7A8),
+    secondary = SageGreen,
     onSecondary = DeepNavyDark,
     secondaryContainer = Color(0xFF213C33),
-    onSecondaryContainer = Color(0xFFD8F3E8),
-    tertiary = Color(0xFFB3A5F8),
+    onSecondaryContainer = Color(0xFFD7EFE4),
+    tertiary = SoftLavenderDark,
     onTertiary = DeepNavyDark,
     tertiaryContainer = Color(0xFF2E2952),
     onTertiaryContainer = Color(0xFFE9E4FF),
@@ -85,7 +85,7 @@ private val DarkColorScheme = darkColorScheme(
     onBackground = TextPrimaryDark,
     surface = GlassElevatedDark,
     onSurface = TextPrimaryDark,
-    surfaceVariant = Color(0xFF26314A),
+    surfaceVariant = Color(0xFF253048),
     onSurfaceVariant = TextSecondaryDark,
     outline = OutlineDark,
     error = DangerRed,
@@ -93,10 +93,10 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 val DayflowShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(30.dp)
+    small = RoundedCornerShape(DayflowRadius.sm),
+    medium = RoundedCornerShape(DayflowRadius.md),
+    large = RoundedCornerShape(DayflowRadius.lg),
+    extraLarge = RoundedCornerShape(DayflowRadius.xl)
 )
 
 @Composable
@@ -113,6 +113,7 @@ fun DayflowTheme(
     val extended = if (isDark) {
         DayflowExtendedColors(
             isDark = true,
+            lavender = SoftLavenderDark,
             cardBorder = GlassBorderDark,
             glassSurface = GlassSurfaceDark,
             glassElevated = GlassElevatedDark,
@@ -120,8 +121,8 @@ fun DayflowTheme(
             bgTop = DeepNavyDark,
             bgMid = MutedCharcoalDark,
             bgBottom = SlateDark,
-            ambientOrb1 = Color(0x385886E6),
-            ambientOrb2 = Color(0x338F7CE2)
+            ambientOrb1 = Color(0x3B83A9D5),
+            ambientOrb2 = Color(0x36C8BDF2)
         )
     } else {
         DayflowExtendedColors(
@@ -130,11 +131,11 @@ fun DayflowTheme(
             glassSurface = GlassSurfaceLight,
             glassElevated = GlassElevatedLight,
             glassTint = GlassTintLight,
-            bgTop = IcyBlueLight,
+            bgTop = IcyBlue,
             bgMid = LavenderMistLight,
-            bgBottom = BlueGrayLight,
-            ambientOrb1 = Color(0x5584A9F5),
-            ambientOrb2 = Color(0x4DA794F0)
+            bgBottom = BackgroundLight,
+            ambientOrb1 = Color(0x5483A9D5),
+            ambientOrb2 = Color(0x5CC8BDF2)
         )
     }
 
@@ -167,7 +168,7 @@ fun TaskPriority.badgeColor(): Color = when (this) {
 
 fun TaskStatus.badgeColor(): Color = when (this) {
     TaskStatus.PENDING -> SoftBlue
-    TaskStatus.ONGOING -> WarningAmber
+    TaskStatus.ONGOING -> OngoingLavender
     TaskStatus.COMPLETED -> SuccessGreen
     TaskStatus.OVERDUE -> DangerRed
     TaskStatus.CANCELLED -> Color(0xFF8A94A6)

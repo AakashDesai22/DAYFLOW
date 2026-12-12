@@ -1,6 +1,9 @@
 package com.dayflow.app.ui.home
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,19 +20,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,23 +37,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.core.designsystem.DangerRed
+import com.dayflow.app.core.designsystem.DayflowGlassButton
+import com.dayflow.app.core.designsystem.DayflowGlassCard
+import com.dayflow.app.core.designsystem.DayflowGlassIconButton
+import com.dayflow.app.core.designsystem.DayflowGlassProgressCard
+import com.dayflow.app.core.designsystem.DayflowGlassSectionHeader
+import com.dayflow.app.core.designsystem.DayflowGlassStatCard
+import com.dayflow.app.core.designsystem.DayflowGlassTaskCard
+import com.dayflow.app.core.designsystem.DayflowRadius
+import com.dayflow.app.core.designsystem.DayflowSpacing
+import com.dayflow.app.core.designsystem.DayflowSwipeToDeleteContainer
 import com.dayflow.app.core.designsystem.EmptyStateCard
-import com.dayflow.app.core.designsystem.GlassButton
-import com.dayflow.app.core.designsystem.GlassCard
-import com.dayflow.app.core.designsystem.GlassIconButton
-import com.dayflow.app.core.designsystem.GlassProgressCard
-import com.dayflow.app.core.designsystem.GlassTaskCard
 import com.dayflow.app.core.designsystem.SageGreen
 import com.dayflow.app.core.designsystem.SoftBlue
 import com.dayflow.app.core.designsystem.WarningAmber
 import com.dayflow.app.core.designsystem.badgeColor
 import com.dayflow.app.core.util.DateTimeUtils
+import com.dayflow.app.domain.model.TaskStatus
 import com.dayflow.app.domain.model.TaskWithDetails
 
 @Composable
@@ -61,6 +68,7 @@ fun HomeScreen(
     onOpenQuickAdd: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenTask: (TaskWithDetails) -> Unit,
+    onDeleteTask: (Long) -> Unit,
     onOpenAnalytics: () -> Unit,
     onOpenFocus: () -> Unit,
     onOpenCalendarOverdue: () -> Unit,
@@ -79,7 +87,12 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 164.dp),
+        contentPadding = PaddingValues(
+            start = DayflowSpacing.lg,
+            end = DayflowSpacing.lg,
+            top = DayflowSpacing.md,
+            bottom = DayflowSpacing.bottomBarClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -105,12 +118,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GlassIconButton(
+                    DayflowGlassIconButton(
                         onClick = onOpenSearch,
                         icon = Icons.Rounded.Search,
                         contentDescription = "Search"
                     )
-                    GlassButton(
+                    DayflowGlassButton(
                         onClick = onOpenQuickAdd,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                     ) {
@@ -122,9 +135,8 @@ fun HomeScreen(
             }
         }
 
-        // Hero Frosted Glass Progress Card
         item {
-            GlassProgressCard(
+            DayflowGlassProgressCard(
                 title = "Today's Flow",
                 subtitle = "Your Day. Your Plan. Your Flow.",
                 completionPercent = state.completionPercent,
@@ -135,82 +147,36 @@ fun HomeScreen(
             )
         }
 
-        // Analytics & Focus Mode glass shortcuts
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                GlassCard(
+                DayflowGlassStatCard(
+                    value = "${state.completedThisWeekCount} done",
+                    label = "7-day analytics",
+                    icon = Icons.Rounded.Analytics,
+                    accentColor = SoftBlue,
                     onClick = onOpenAnalytics,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(14.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(SoftBlue.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Analytics, contentDescription = null, tint = SoftBlue)
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                "${state.completedThisWeekCount} done",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "7-day analytics",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                GlassCard(
+                    modifier = Modifier.weight(1f)
+                )
+                DayflowGlassStatCard(
+                    value = "${state.focusMinutesToday} min",
+                    label = "Focus mode",
+                    icon = Icons.Rounded.Timer,
+                    accentColor = SageGreen,
                     onClick = onOpenFocus,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(14.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(SageGreen.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Timer, contentDescription = null, tint = SageGreen)
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                "${state.focusMinutesToday} min",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Focus mode",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
         if (state.overdueCount > 0) {
             item {
-                GlassCard(
+                DayflowGlassCard(
                     onClick = onOpenCalendarOverdue,
                     tintColor = DangerRed.copy(alpha = 0.14f),
-                    cornerRadius = 18.dp,
+                    cornerRadius = DayflowRadius.md,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)
                 ) {
                     Row(
@@ -238,19 +204,24 @@ fun HomeScreen(
             }
         }
 
-        // Top 3 Focus Tasks
         if (state.focusTasks.isNotEmpty()) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Bolt, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Top Focus Tasks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                }
+                DayflowGlassSectionHeader(
+                    title = "Top Focus Tasks",
+                    icon = Icons.Rounded.Bolt,
+                    iconTint = WarningAmber
+                )
             }
             items(state.focusTasks, key = { "focus_${it.task.id}" }) { details ->
-                GlassCard(
+                val statusTint = details.task.status.badgeColor()
+                val ringColor by animateColorAsState(
+                    targetValue = if (details.task.status == TaskStatus.COMPLETED) com.dayflow.app.core.designsystem.SuccessGreen else statusTint,
+                    label = "focusRing"
+                )
+                DayflowGlassCard(
+                    modifier = Modifier.animateItem(),
                     onClick = { onOpenTask(details) },
-                    cornerRadius = 18.dp,
+                    cornerRadius = DayflowRadius.md,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Row(
@@ -275,24 +246,31 @@ fun HomeScreen(
                             Text(
                                 text = "${details.task.priority.label} • ${DateTimeUtils.formatTimeRange(details.task.startTime, details.task.endTime)}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (details.task.status == TaskStatus.OVERDUE) DangerRed else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(onClick = { viewModel.toggleTaskCompletion(details.task.id) }) {
-                            Icon(Icons.Rounded.CheckCircleOutline, contentDescription = "Complete", tint = SoftBlue)
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .border(2.dp, ringColor, CircleShape)
+                                .clickable { viewModel.toggleTaskCompletion(details.task.id) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Transparent)
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Today's Tasks
         item {
-            Text(
-                text = "Today's Tasks (${state.todayTasks.size})",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
+            DayflowGlassSectionHeader(title = "Today's Tasks (${state.todayTasks.size})")
         }
         if (state.todayTasks.isEmpty()) {
             item {
@@ -306,31 +284,40 @@ fun HomeScreen(
             }
         } else {
             items(state.todayTasks, key = { "today_${it.task.id}" }) { details ->
-                GlassTaskCard(
-                    details = details,
-                    onToggleComplete = { viewModel.toggleTaskCompletion(details.task.id) },
-                    onClick = { onOpenTask(details) }
-                )
+                DayflowSwipeToDeleteContainer(
+                    itemKey = "today_${details.task.id}",
+                    onDelete = { onDeleteTask(details.task.id) },
+                    modifier = Modifier.animateItem()
+                ) { clickGuard ->
+                    DayflowGlassTaskCard(
+                        details = details,
+                        onToggleComplete = { viewModel.toggleTaskCompletion(details.task.id) },
+                        onClick = clickGuard { onOpenTask(details) },
+                        onDeleteClick = { onDeleteTask(details.task.id) }
+                    )
+                }
             }
         }
 
-        // Upcoming Tasks
         if (state.upcomingTasks.isNotEmpty()) {
             item {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Upcoming",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+                DayflowGlassSectionHeader(title = "Upcoming")
             }
             items(state.upcomingTasks, key = { "upcoming_${it.task.id}" }) { details ->
-                GlassTaskCard(
-                    details = details,
-                    showDate = true,
-                    onToggleComplete = { viewModel.toggleTaskCompletion(details.task.id) },
-                    onClick = { onOpenTask(details) }
-                )
+                DayflowSwipeToDeleteContainer(
+                    itemKey = "upcoming_${details.task.id}",
+                    onDelete = { onDeleteTask(details.task.id) },
+                    modifier = Modifier.animateItem()
+                ) { clickGuard ->
+                    DayflowGlassTaskCard(
+                        details = details,
+                        showDate = true,
+                        onToggleComplete = { viewModel.toggleTaskCompletion(details.task.id) },
+                        onClick = clickGuard { onOpenTask(details) },
+                        onDeleteClick = { onDeleteTask(details.task.id) }
+                    )
+                }
             }
         }
     }

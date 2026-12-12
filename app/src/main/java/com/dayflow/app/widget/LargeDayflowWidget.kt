@@ -150,6 +150,14 @@ private fun LargeWidgetContent(context: Context, snapshot: WidgetSnapshot) {
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.Vertical.CenterVertically
                         ) {
+                            Box(
+                                modifier = GlanceModifier
+                                    .width(3.dp)
+                                    .height(24.dp)
+                                    .cornerRadius(2.dp)
+                                    .background(WidgetPalette.statusColor(task.status))
+                            ) {}
+                            Spacer(modifier = GlanceModifier.width(6.dp))
                             CheckBox(
                                 checked = isDone,
                                 onCheckedChange = toggleTaskAction(task.id)
@@ -176,7 +184,7 @@ private fun LargeWidgetContent(context: Context, snapshot: WidgetSnapshot) {
                                         details.category?.let { append(" • ${it.name}") }
                                     },
                                     style = TextStyle(
-                                        color = WidgetPalette.textSecondary,
+                                        color = if (task.status == TaskStatus.OVERDUE) WidgetPalette.danger else WidgetPalette.textSecondary,
                                         fontSize = 10.sp
                                     ),
                                     maxLines = 1

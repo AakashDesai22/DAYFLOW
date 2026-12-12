@@ -2,6 +2,7 @@ package com.dayflow.app.ui.profile
 
 import android.Manifest
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -12,36 +13,28 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -62,18 +55,28 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.BuildConfig
-import com.dayflow.app.core.designsystem.GlassButton
-import com.dayflow.app.core.designsystem.GlassCard
-import com.dayflow.app.core.designsystem.GlassTextField
+import com.dayflow.app.core.designsystem.DayflowButtonStyle
+import com.dayflow.app.core.designsystem.DayflowGlassButton
+import com.dayflow.app.core.designsystem.DayflowGlassCard
+import com.dayflow.app.core.designsystem.DayflowGlassChip
+import com.dayflow.app.core.designsystem.DayflowGlassDialog
+import com.dayflow.app.core.designsystem.DayflowGlassSectionHeader
+import com.dayflow.app.core.designsystem.DayflowGlassSegmentedRow
+import com.dayflow.app.core.designsystem.DayflowGlassStatCard
+import com.dayflow.app.core.designsystem.DayflowGlassSwitch
+import com.dayflow.app.core.designsystem.DayflowGlassTextField
+import com.dayflow.app.core.designsystem.DayflowSpacing
 import com.dayflow.app.core.designsystem.SageGreen
 import com.dayflow.app.core.designsystem.SoftBlue
-import com.dayflow.app.core.designsystem.SoftLavender
 import com.dayflow.app.core.designsystem.StatusBadge
 import com.dayflow.app.core.designsystem.SuccessGreen
 import com.dayflow.app.core.designsystem.WarningAmber
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.core.util.PermissionHelper
 import com.dayflow.app.domain.model.ThemeMode
+import com.dayflow.app.ui.components.FocusDurationPickerDialog
+import com.dayflow.app.ui.components.FocusDurationPresetRow
+import com.dayflow.app.ui.components.formatFocusDurationShort
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -93,6 +96,7 @@ fun ProfileScreen(
     var hasNotifPermission by remember { mutableStateOf(PermissionHelper.hasNotificationPermission(context)) }
     var canExactAlarm by remember { mutableStateOf(PermissionHelper.canScheduleExactAlarms(context)) }
     var ignoringBattery by remember { mutableStateOf(PermissionHelper.isIgnoringBatteryOptimizations(context)) }
+    var showFocusDurationDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -141,7 +145,12 @@ fun ProfileScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 164.dp),
+            contentPadding = PaddingValues(
+                start = DayflowSpacing.lg,
+                end = DayflowSpacing.lg,
+                top = DayflowSpacing.md,
+                bottom = DayflowSpacing.bottomBarClearance
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -160,50 +169,44 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    GlassCard(
+                    DayflowGlassStatCard(
+                        value = "Analytics",
+                        label = "Charts & streaks",
+                        icon = Icons.Rounded.Analytics,
+                        accentColor = SoftBlue,
                         onClick = onOpenAnalytics,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(14.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Analytics, contentDescription = null, tint = SoftBlue)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text("Analytics", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text("Charts & streaks", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                    GlassCard(
+                        modifier = Modifier.weight(1f)
+                    )
+                    DayflowGlassStatCard(
+                        value = "Focus Mode",
+                        label = "Deep work timer",
+                        icon = Icons.Rounded.Timer,
+                        accentColor = SageGreen,
                         onClick = onOpenFocus,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(14.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Timer, contentDescription = null, tint = SageGreen)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text("Focus Mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text("Deep work timer", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
 
             item {
-                GlassCard(elevated = true, contentPadding = PaddingValues(16.dp)) {
+                DayflowGlassCard(elevated = true, contentPadding = PaddingValues(16.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Personalization", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassTextField(
+                        DayflowGlassSectionHeader(
+                            title = "Personalization",
+                            icon = Icons.Rounded.Person
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DayflowGlassTextField(
                                 value = nameInput,
                                 onValueChange = { nameInput = it },
                                 label = "Display name",
                                 placeholder = "Achiever",
                                 modifier = Modifier.weight(1f)
                             )
-                            GlassButton(
+                            DayflowGlassButton(
                                 onClick = { viewModel.updateUserName(nameInput) },
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
                             ) {
@@ -212,28 +215,22 @@ fun ProfileScreen(
                         }
 
                         Text("Appearance", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            ThemeMode.entries.forEachIndexed { idx, mode ->
-                                SegmentedButton(
-                                    selected = prefs.themeMode == mode,
-                                    onClick = { viewModel.updateThemeMode(mode) },
-                                    shape = SegmentedButtonDefaults.itemShape(idx, ThemeMode.entries.size)
-                                ) {
-                                    Text(mode.label.replace(" Default", ""))
-                                }
-                            }
-                        }
+                        DayflowGlassSegmentedRow(
+                            options = ThemeMode.entries.map { it.label.replace(" Default", "") },
+                            selectedIndex = ThemeMode.entries.indexOf(prefs.themeMode),
+                            onSelect = { idx -> viewModel.updateThemeMode(ThemeMode.entries[idx]) }
+                        )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                 Text("Show completed tasks on Home", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                 Text("Keep finished items visible on today's dashboard", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Switch(
+                            DayflowGlassSwitch(
                                 checked = prefs.showCompletedTasksOnHome,
                                 onCheckedChange = viewModel::updateShowCompletedOnHome
                             )
@@ -243,22 +240,31 @@ fun ProfileScreen(
             }
 
             item {
-                GlassCard(contentPadding = PaddingValues(16.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Daily Summaries & Focus", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                DayflowGlassCard(contentPadding = PaddingValues(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DayflowGlassSectionHeader(
+                            title = "Daily Summaries & Focus",
+                            icon = Icons.Rounded.Schedule
+                        )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Text("Morning Agenda", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                TextButton(onClick = { showMorningTimePicker = true }, contentPadding = PaddingValues(0.dp)) {
-                                    Text("Scheduled at ${DateTimeUtils.formatTime(LocalTime.of(prefs.morningSummaryHour, prefs.morningSummaryMinute))}")
-                                }
+                                DayflowGlassChip(
+                                    label = DateTimeUtils.formatTime(LocalTime.of(prefs.morningSummaryHour, prefs.morningSummaryMinute)),
+                                    selected = prefs.morningSummaryEnabled,
+                                    leadingIcon = Icons.Rounded.Alarm,
+                                    onClick = { showMorningTimePicker = true }
+                                )
                             }
-                            Switch(
+                            DayflowGlassSwitch(
                                 checked = prefs.morningSummaryEnabled,
                                 onCheckedChange = { enabled ->
                                     viewModel.updateMorningSummary(enabled, prefs.morningSummaryHour, prefs.morningSummaryMinute)
@@ -266,20 +272,26 @@ fun ProfileScreen(
                             )
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Text("Evening Pending Summary", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                TextButton(onClick = { showEveningTimePicker = true }, contentPadding = PaddingValues(0.dp)) {
-                                    Text("Scheduled at ${DateTimeUtils.formatTime(LocalTime.of(prefs.eveningSummaryHour, prefs.eveningSummaryMinute))}")
-                                }
+                                DayflowGlassChip(
+                                    label = DateTimeUtils.formatTime(LocalTime.of(prefs.eveningSummaryHour, prefs.eveningSummaryMinute)),
+                                    selected = prefs.eveningSummaryEnabled,
+                                    leadingIcon = Icons.Rounded.Alarm,
+                                    onClick = { showEveningTimePicker = true }
+                                )
                             }
-                            Switch(
+                            DayflowGlassSwitch(
                                 checked = prefs.eveningSummaryEnabled,
                                 onCheckedChange = { enabled ->
                                     viewModel.updateEveningSummary(enabled, prefs.eveningSummaryHour, prefs.eveningSummaryMinute)
@@ -287,55 +299,68 @@ fun ProfileScreen(
                             )
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                 Text("Overdue Task Alerts", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                 Text("Notify when overdue tasks need rescheduling", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Switch(
+                            DayflowGlassSwitch(
                                 checked = prefs.overdueAlertsEnabled,
                                 onCheckedChange = viewModel::updateOverdueAlerts
                             )
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
-                        Text("Default Focus Timer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(15, 25, 45, 60).forEach { mins ->
-                                FilterChip(
-                                    selected = prefs.defaultFocusMinutes == mins,
-                                    onClick = { viewModel.updateDefaultFocusMinutes(mins) },
-                                    label = { Text("${mins}m") }
-                                )
-                            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Default Focus Timer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            StatusBadge(
+                                label = formatFocusDurationShort(prefs.defaultFocusMinutes),
+                                color = SoftBlue
+                            )
                         }
+                        FocusDurationPresetRow(
+                            selectedMinutes = prefs.defaultFocusMinutes,
+                            onSelectMinutes = { mins -> viewModel.updateDefaultFocusMinutes(mins) },
+                            onOpenCustomPicker = { showFocusDurationDialog = true }
+                        )
                     }
                 }
             }
 
             item {
-                GlassCard(contentPadding = PaddingValues(16.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Notifications & Battery (Android 13)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        }
+                DayflowGlassCard(contentPadding = PaddingValues(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DayflowGlassSectionHeader(
+                            title = "Notifications & Battery",
+                            icon = Icons.Rounded.NotificationsActive
+                        )
 
                         PermissionStatusRow(
                             title = "Notifications Permission",
-                            subtitle = "Required on Android 13+ to show reminders and daily summaries.",
+                            subtitle = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                "Required on Android 13+ to show reminders and daily summaries."
+                            } else {
+                                "Managed in Android system notification settings."
+                            },
                             isGranted = hasNotifPermission,
-                            actionLabel = if (hasNotifPermission) "Settings" else "Grant",
+                            actionLabel = if (!hasNotifPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                "Grant Permission"
+                            } else {
+                                "Open Settings"
+                            },
                             onAction = {
-                                if (!hasNotifPermission) {
+                                if (!hasNotifPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
                                     context.startActivity(PermissionHelper.appNotificationSettingsIntent(context))
@@ -343,23 +368,31 @@ fun ProfileScreen(
                             }
                         )
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
                         PermissionStatusRow(
                             title = "Exact Alarms",
-                            subtitle = "Allows AlarmManager to fire task reminders at the exact minute. Falls back to inexact alarms if disabled.",
+                            subtitle = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                "Allows AlarmManager to fire task reminders at the exact minute. Falls back to inexact alarms if disabled."
+                            } else {
+                                "Exact alarms are automatically supported on Android 11."
+                            },
                             isGranted = canExactAlarm,
-                            actionLabel = "Configure",
+                            actionLabel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                "Configure Exact Alarms"
+                            } else {
+                                "App Info"
+                            },
                             onAction = {
                                 context.startActivity(PermissionHelper.exactAlarmSettingsIntent(context))
                             }
                         )
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
                         PermissionStatusRow(
-                            title = "Battery Optimization (OxygenOS 13)",
-                            subtitle = "On OnePlus Nord 2 / OxygenOS, set DAYFLOW to 'Don't optimize' and allow background activity so reminders and widgets stay timely.",
+                            title = "Battery Optimization",
+                            subtitle = "On OxygenOS / ColorOS devices (OnePlus & OPPO), set DAYFLOW to 'Don't optimize' and allow background activity so reminders and widgets stay timely.",
                             isGranted = ignoringBattery,
                             actionLabel = "Battery Settings",
                             onAction = {
@@ -370,22 +403,19 @@ fun ProfileScreen(
                 }
             }
 
-            // Debug-only Reminder Diagnostics & Test Panel
             if (BuildConfig.DEBUG) {
                 item {
-                    GlassCard(
-                        tintColor = SoftLavender.copy(alpha = 0.16f),
-                        contentPadding = PaddingValues(16.dp)
-                    ) {
+                    // Unified DayflowGlassCard matching the entire application design language
+                    DayflowGlassCard(contentPadding = PaddingValues(16.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.BugReport, contentDescription = null, tint = SoftLavender)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Debug Reminder Tester", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            }
+                            DayflowGlassSectionHeader(
+                                title = "Debug Reminder Tester",
+                                icon = Icons.Rounded.BugReport
+                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("POST_NOTIFICATIONS", style = MaterialTheme.typography.bodySmall)
                                 StatusBadge(
@@ -395,7 +425,8 @@ fun ProfileScreen(
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("Exact Alarm Availability", style = MaterialTheme.typography.bodySmall)
                                 StatusBadge(
@@ -405,7 +436,8 @@ fun ProfileScreen(
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("Pending Reminder Records", style = MaterialTheme.typography.bodySmall)
                                 StatusBadge(
@@ -417,21 +449,23 @@ fun ProfileScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                GlassButton(
+                                DayflowGlassButton(
                                     onClick = viewModel::sendTestNotificationNow,
+                                    style = DayflowButtonStyle.PRIMARY,
                                     modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
                                 ) {
-                                    Text("Notify Now")
+                                    Text("Notify Now", maxLines = 1)
                                 }
-                                OutlinedButton(
+                                DayflowGlassButton(
                                     onClick = viewModel::scheduleTestReminderInOneMinute,
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier.weight(1f)
+                                    style = DayflowButtonStyle.TONAL,
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Alarm, contentDescription = null, modifier = Modifier.width(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Alarm +1m")
+                                    Icon(Icons.Rounded.Alarm, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Alarm +1m", maxLines = 1)
                                 }
                             }
                         }
@@ -440,9 +474,9 @@ fun ProfileScreen(
             }
 
             item {
-                GlassCard(contentPadding = PaddingValues(16.dp)) {
+                DayflowGlassCard(contentPadding = PaddingValues(16.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Local Backup & Restore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        DayflowGlassSectionHeader(title = "Local Backup & Restore")
                         Text(
                             text = "Export all tasks, subtasks, reminders, notes, focus sessions, and preferences to a local JSON file.",
                             style = MaterialTheme.typography.bodySmall,
@@ -452,20 +486,23 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            GlassButton(
+                            DayflowGlassButton(
                                 onClick = { exportLauncher.launch("dayflow-backup-${LocalDate.now()}.json") },
-                                modifier = Modifier.weight(1f)
+                                style = DayflowButtonStyle.PRIMARY,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
                             ) {
-                                Icon(Icons.Rounded.Upload, contentDescription = null)
+                                Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Export JSON")
+                                Text("Export JSON", maxLines = 1)
                             }
-                            OutlinedButton(
+                            DayflowGlassButton(
                                 onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.weight(1f)
+                                style = DayflowButtonStyle.TONAL,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
                             ) {
-                                Icon(Icons.Rounded.Download, contentDescription = null)
+                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Restore JSON", maxLines = 1)
                             }
@@ -485,63 +522,87 @@ fun ProfileScreen(
 
     if (showMorningTimePicker) {
         val pickerState = rememberTimePickerState(prefs.morningSummaryHour, prefs.morningSummaryMinute)
-        AlertDialog(
+        DayflowGlassDialog(
             onDismissRequest = { showMorningTimePicker = false },
-            title = { Text("Morning Agenda Time") },
+            title = "Morning Agenda Time",
             confirmButton = {
-                TextButton(onClick = {
+                DayflowGlassButton(onClick = {
                     viewModel.updateMorningSummary(prefs.morningSummaryEnabled, pickerState.hour, pickerState.minute)
                     showMorningTimePicker = false
                 }) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showMorningTimePicker = false }) { Text("Cancel") }
-            },
-            text = { TimePicker(state = pickerState) }
-        )
+                DayflowGlassButton(
+                    onClick = { showMorningTimePicker = false },
+                    style = DayflowButtonStyle.TONAL
+                ) { Text("Cancel") }
+            }
+        ) {
+            TimePicker(state = pickerState)
+        }
     }
 
     if (showEveningTimePicker) {
         val pickerState = rememberTimePickerState(prefs.eveningSummaryHour, prefs.eveningSummaryMinute)
-        AlertDialog(
+        DayflowGlassDialog(
             onDismissRequest = { showEveningTimePicker = false },
-            title = { Text("Evening Summary Time") },
+            title = "Evening Summary Time",
             confirmButton = {
-                TextButton(onClick = {
+                DayflowGlassButton(onClick = {
                     viewModel.updateEveningSummary(prefs.eveningSummaryEnabled, pickerState.hour, pickerState.minute)
                     showEveningTimePicker = false
                 }) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showEveningTimePicker = false }) { Text("Cancel") }
-            },
-            text = { TimePicker(state = pickerState) }
+                DayflowGlassButton(
+                    onClick = { showEveningTimePicker = false },
+                    style = DayflowButtonStyle.TONAL
+                ) { Text("Cancel") }
+            }
+        ) {
+            TimePicker(state = pickerState)
+        }
+    }
+
+    if (showFocusDurationDialog) {
+        FocusDurationPickerDialog(
+            initialMinutes = prefs.defaultFocusMinutes,
+            onDismiss = { showFocusDurationDialog = false },
+            onConfirmMinutes = { mins ->
+                viewModel.updateDefaultFocusMinutes(mins)
+                showFocusDurationDialog = false
+            }
         )
     }
 
     state.pendingRestorePayload?.let { payload ->
-        AlertDialog(
+        DayflowGlassDialog(
             onDismissRequest = viewModel::dismissRestoreDialog,
-            title = { Text("Restore DAYFLOW Backup?") },
-            text = {
-                Text(
-                    "Found ${payload.tasks.size} tasks, ${payload.notes.size} notes, and ${payload.focusSessions.size} focus sessions. Choose Merge to keep current data and skip duplicates, or Replace to overwrite."
-                )
-            },
+            title = "Restore DAYFLOW Backup?",
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { viewModel.confirmRestore(replaceExisting = false) }) {
-                        Text("Merge")
-                    }
-                    Button(onClick = { viewModel.confirmRestore(replaceExisting = true) }) {
-                        Text("Replace All")
-                    }
+                    DayflowGlassButton(
+                        onClick = { viewModel.confirmRestore(replaceExisting = false) },
+                        style = DayflowButtonStyle.TONAL
+                    ) { Text("Merge") }
+                    DayflowGlassButton(
+                        onClick = { viewModel.confirmRestore(replaceExisting = true) },
+                        style = DayflowButtonStyle.PRIMARY
+                    ) { Text("Replace All") }
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissRestoreDialog) { Text("Cancel") }
+                DayflowGlassButton(
+                    onClick = viewModel::dismissRestoreDialog,
+                    style = DayflowButtonStyle.TONAL
+                ) { Text("Cancel") }
             }
-        )
+        ) {
+            Text(
+                "Found ${payload.tasks.size} tasks, ${payload.notes.size} notes, and ${payload.focusSessions.size} focus sessions. Choose Merge to keep current data and skip duplicates, or Replace to overwrite.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 }
 
@@ -553,7 +614,7 @@ private fun PermissionStatusRow(
     actionLabel: String,
     onAction: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -571,8 +632,10 @@ private fun PermissionStatusRow(
             )
         }
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = onAction, contentPadding = PaddingValues(0.dp)) {
-            Text(actionLabel)
-        }
+        DayflowGlassChip(
+            label = actionLabel,
+            selected = false,
+            onClick = onAction
+        )
     }
 }

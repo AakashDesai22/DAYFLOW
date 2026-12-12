@@ -25,12 +25,10 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,14 +36,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dayflow.app.core.designsystem.DayflowGlassChip
+import com.dayflow.app.core.designsystem.DayflowGlassIconButton
+import com.dayflow.app.core.designsystem.DayflowGlassTaskCard
+import com.dayflow.app.core.designsystem.DayflowGlassTextField
+import com.dayflow.app.core.designsystem.DayflowSpacing
+import com.dayflow.app.core.designsystem.DayflowSwipeToDeleteContainer
 import com.dayflow.app.core.designsystem.EmptyStateCard
-import com.dayflow.app.core.designsystem.GlassIconButton
-import com.dayflow.app.core.designsystem.GlassTaskCard
-import com.dayflow.app.core.designsystem.GlassTextField
+import com.dayflow.app.core.designsystem.badgeColor
 import com.dayflow.app.domain.model.TaskPriority
 import com.dayflow.app.domain.model.TaskSortOption
 import com.dayflow.app.domain.model.TaskStatus
@@ -54,6 +57,7 @@ import com.dayflow.app.domain.model.TaskWithDetails
 @Composable
 fun TasksScreen(
     onOpenTask: (TaskWithDetails) -> Unit,
+    onDeleteTask: (Long) -> Unit,
     onCreateTask: () -> Unit,
     viewModel: TasksViewModel = hiltViewModel()
 ) {
@@ -66,7 +70,7 @@ fun TasksScreen(
             .fillMaxSize()
             .navigationBarsPadding()
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = DayflowSpacing.lg, vertical = DayflowSpacing.md)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -81,13 +85,13 @@ fun TasksScreen(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassIconButton(
+                    DayflowGlassIconButton(
                         onClick = { showFiltersRow = !showFiltersRow },
                         icon = Icons.Rounded.FilterList,
                         contentDescription = "Filter"
                     )
                     Box {
-                        GlassIconButton(
+                        DayflowGlassIconButton(
                             onClick = { showSortMenu = true },
                             icon = Icons.AutoMirrored.Rounded.Sort,
                             contentDescription = "Sort"
@@ -109,7 +113,7 @@ fun TasksScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            GlassTextField(
+            DayflowGlassTextField(
                 value = state.filter.searchQuery,
                 onValueChange = viewModel::updateSearch,
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
@@ -132,17 +136,17 @@ fun TasksScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 DateFilterOption.entries.forEach { option ->
-                    FilterChip(
+                    DayflowGlassChip(
+                        label = option.label,
                         selected = state.filter.dateFilter == option,
-                        onClick = { viewModel.updateDateFilter(option) },
-                        label = { Text(option.label) }
+                        onClick = { viewModel.updateDateFilter(option) }
                     )
                 }
             }
 
             AnimatedVisibility(visible = showFiltersRow) {
                 Column {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -150,13 +154,15 @@ fun TasksScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         state.categories.forEach { cat ->
-                            FilterChip(
+                            DayflowGlassChip(
+                                label = cat.name,
                                 selected = state.filter.selectedCategoryId == cat.id,
-                                onClick = { viewModel.updateCategoryFilter(cat.id) },
-                                label = { Text(cat.name) }
+                                leadingDotColor = Color(cat.colorHex),
+                                onClick = { viewModel.updateCategoryFilter(cat.id) }
                             )
                         }
                     }
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -164,22 +170,27 @@ fun TasksScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         TaskPriority.entries.forEach { prio ->
-                            FilterChip(
+                            DayflowGlassChip(
+                                label = prio.label,
                                 selected = state.filter.selectedPriority == prio,
-                                onClick = { viewModel.updatePriorityFilter(prio) },
-                                label = { Text(prio.label) }
+                                leadingDotColor = prio.badgeColor(),
+                                onClick = { viewModel.updatePriorityFilter(prio) }
                             )
                         }
                         TaskStatus.entries.forEach { status ->
-                            FilterChip(
+                            DayflowGlassChip(
+                                label = status.label,
                                 selected = state.filter.selectedStatus == status,
-                                onClick = { viewModel.updateStatusFilter(status) },
-                                label = { Text(status.label) }
+                                leadingDotColor = status.badgeColor(),
+                                onClick = { viewModel.updateStatusFilter(status) }
                             )
                         }
-                        TextButton(onClick = viewModel::clearFilters) {
-                            Text("Reset")
-                        }
+                        DayflowGlassChip(
+                            label = "Reset",
+                            selected = false,
+                            leadingIcon = Icons.Rounded.Close,
+                            onClick = viewModel::clearFilters
+                        )
                     }
                 }
             }
@@ -202,16 +213,27 @@ fun TasksScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 164.dp),
+                contentPadding = PaddingValues(
+                    start = DayflowSpacing.lg,
+                    end = DayflowSpacing.lg,
+                    bottom = DayflowSpacing.bottomBarClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(state.tasks, key = { it.task.id }) { details ->
-                    GlassTaskCard(
-                        details = details,
-                        showDate = true,
-                        onToggleComplete = { viewModel.toggleTaskCompletion(details.task.id) },
-                        onClick = { onOpenTask(details) }
-                    )
+                    DayflowSwipeToDeleteContainer(
+                        itemKey = "tasks_${details.task.id}",
+                        onDelete = { onDeleteTask(details.task.id) },
+                        modifier = Modifier.animateItem()
+                    ) { clickGuard ->
+                        DayflowGlassTaskCard(
+                            details = details,
+                            showDate = true,
+                            onToggleComplete = { viewModel.toggleTaskCompletion(details.task.id) },
+                            onClick = clickGuard { onOpenTask(details) },
+                            onDeleteClick = { onDeleteTask(details.task.id) }
+                        )
+                    }
                 }
             }
         }

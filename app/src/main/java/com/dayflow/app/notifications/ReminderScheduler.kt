@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.dayflow.app.core.util.DateTimeUtils
+import com.dayflow.app.core.util.PermissionHelper
 import com.dayflow.app.data.local.dao.ReminderDao
 import com.dayflow.app.data.local.entity.ReminderEntity
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -20,7 +21,7 @@ class ReminderScheduler @Inject constructor(
     private val alarmManager: AlarmManager?
         get() = context.getSystemService(AlarmManager::class.java)
 
-    fun canUseExactAlarms(): Boolean = alarmManager?.canScheduleExactAlarms() == true
+    fun canUseExactAlarms(): Boolean = PermissionHelper.canScheduleExactAlarms(context)
 
     fun scheduleReminder(reminder: ReminderEntity) {
         if (!reminder.isEnabled || reminder.hasFired) {
@@ -55,7 +56,7 @@ class ReminderScheduler @Inject constructor(
         }
         manager.cancel(pendingIntent)
 
-        val exactPermitted = manager.canScheduleExactAlarms()
+        val exactPermitted = PermissionHelper.canScheduleExactAlarms(context)
         if (exactPermitted) {
             try {
                 manager.setExactAndAllowWhileIdle(

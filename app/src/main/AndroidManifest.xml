@@ -56,6 +56,14 @@
         </receiver>
 
         <receiver
+            android:name=".focus.FocusAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.dayflow.app.ACTION_FOCUS_COMPLETE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".notifications.BootAndTimeChangeReceiver"
             android:exported="true">
             <intent-filter>

@@ -18,12 +18,10 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,11 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.dayflow.app.core.designsystem.DayflowGlassBottomSheet
+import com.dayflow.app.core.designsystem.DayflowGlassCard
+import com.dayflow.app.core.designsystem.DayflowGlassChip
+import com.dayflow.app.core.designsystem.DayflowGlassIconButton
+import com.dayflow.app.core.designsystem.DayflowGlassTaskCard
+import com.dayflow.app.core.designsystem.DayflowGlassTextField
 import com.dayflow.app.core.designsystem.EmptyStateCard
-import com.dayflow.app.core.designsystem.GlassBottomSheet
-import com.dayflow.app.core.designsystem.GlassCard
-import com.dayflow.app.core.designsystem.GlassTaskCard
-import com.dayflow.app.core.designsystem.GlassTextField
 import com.dayflow.app.core.util.DateTimeUtils
 import com.dayflow.app.data.local.entity.NoteEntity
 import com.dayflow.app.domain.model.TaskStatus
@@ -105,7 +105,7 @@ fun GlobalSearchSheet(
         }
     }
 
-    GlassBottomSheet(
+    DayflowGlassBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
@@ -121,12 +121,17 @@ fun GlobalSearchSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Search & Quick Actions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close")
-                }
+                DayflowGlassIconButton(
+                    onClick = onDismiss,
+                    icon = Icons.Rounded.Close,
+                    contentDescription = "Close",
+                    size = 38.dp
+                )
             }
 
-            GlassTextField(
+            Spacer(modifier = Modifier.height(10.dp))
+
+            DayflowGlassTextField(
                 value = query,
                 onValueChange = { query = it },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
@@ -148,30 +153,34 @@ fun GlobalSearchSheet(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TextButton(onClick = {
-                    onDismiss()
-                    onQuickAddTask()
-                }) {
-                    Icon(Icons.Rounded.Add, contentDescription = null)
-                    Text("Quick Task")
-                }
-                TextButton(onClick = {
-                    onDismiss()
-                    onQuickAddNote()
-                }) {
-                    Icon(Icons.AutoMirrored.Rounded.NoteAdd, contentDescription = null)
-                    Text("Quick Note")
-                }
+                DayflowGlassChip(
+                    label = "Quick Task",
+                    selected = false,
+                    leadingIcon = Icons.Rounded.Add,
+                    onClick = {
+                        onDismiss()
+                        onQuickAddTask()
+                    }
+                )
+                DayflowGlassChip(
+                    label = "Quick Note",
+                    selected = false,
+                    leadingIcon = Icons.AutoMirrored.Rounded.NoteAdd,
+                    onClick = {
+                        onDismiss()
+                        onQuickAddNote()
+                    }
+                )
                 QuickSearchBucket.entries.forEach { b ->
-                    FilterChip(
+                    DayflowGlassChip(
+                        label = b.label,
                         selected = bucket == b,
-                        onClick = { bucket = b },
-                        label = { Text(b.label) }
+                        onClick = { bucket = b }
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             LazyColumn(
                 modifier = Modifier
@@ -193,7 +202,7 @@ fun GlobalSearchSheet(
                             Text("Tasks (${filteredTasks.size})", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                         items(filteredTasks, key = { "task_${it.task.id}" }) { details ->
-                            GlassTaskCard(
+                            DayflowGlassTaskCard(
                                 details = details,
                                 showDate = true,
                                 onToggleComplete = { onToggleTask(details.task.id) },
@@ -210,7 +219,7 @@ fun GlobalSearchSheet(
                             Text("Notes (${filteredNotes.size})", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                         items(filteredNotes, key = { "note_${it.id}" }) { note ->
-                            GlassCard(
+                            DayflowGlassCard(
                                 onClick = {
                                     onDismiss()
                                     onOpenNote(note.id)

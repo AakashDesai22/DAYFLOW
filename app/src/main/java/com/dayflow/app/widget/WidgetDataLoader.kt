@@ -98,61 +98,71 @@ object WidgetDataLoader {
 }
 
 object WidgetPalette {
+    // Layered translucent tonal surfaces aligned with DAYFLOW V2.0 palette
     val glassBorder: ColorProvider = DayNightColorProvider(
-        day = Color(0xCCFFFFFF),
-        night = Color(0x389BB8F0)
+        day = Color(0xD9FFFFFF),
+        night = Color(0x3883A9D5)
     )
     val glassShell: ColorProvider = DayNightColorProvider(
-        day = Color(0xEBEEF4FD),
-        night = Color(0xEB151D30)
+        day = Color(0xEDE7F0FA),
+        night = Color(0xED131A2D)
     )
     val glassInnerCard: ColorProvider = DayNightColorProvider(
         day = Color(0xD9FFFFFF),
-        night = Color(0xCC212B42)
+        night = Color(0xCC1E273F)
     )
     val glassChip: ColorProvider = DayNightColorProvider(
-        day = Color(0xBFE2EBFA),
-        night = Color(0xB32C3855)
+        day = Color(0xCCDFE8F9),
+        night = Color(0xB8283452)
     )
     val primary: ColorProvider = DayNightColorProvider(
-        day = Color(0xFF28375E),
-        night = Color(0xFF9EC0FF)
+        day = Color(0xFF202A44),
+        night = Color(0xFF83A9D5)
     )
     val onPrimary: ColorProvider = DayNightColorProvider(
         day = Color(0xFFFFFFFF),
-        night = Color(0xFF101726)
+        night = Color(0xFF0E1422)
     )
     val accent: ColorProvider = DayNightColorProvider(
-        day = Color(0xFF5D7FE0),
-        night = Color(0xFF9EB9FF)
+        day = Color(0xFF83A9D5),
+        night = Color(0xFFC8BDF2)
     )
     val secondary: ColorProvider = DayNightColorProvider(
-        day = Color(0xFF66AD91),
-        night = Color(0xFF79C7A8)
+        day = Color(0xFF86A995),
+        night = Color(0xFF86A995)
     )
     val textPrimary: ColorProvider = DayNightColorProvider(
-        day = Color(0xFF172036),
+        day = Color(0xFF172038),
         night = Color(0xFFF3F6FC)
     )
     val textSecondary: ColorProvider = DayNightColorProvider(
         day = Color(0xFF5E6A85),
-        night = Color(0xFFA7B3CC)
+        night = Color(0xFFA2AFC9)
     )
     val progressTrack: ColorProvider = DayNightColorProvider(
-        day = Color(0x3328375E),
+        day = Color(0x2E202A44),
         night = Color(0x33FFFFFF)
     )
     val success: ColorProvider = DayNightColorProvider(
-        day = Color(0xFF4CA87B),
-        night = Color(0xFF6CD1A0)
+        day = Color(0xFF63B58A),
+        night = Color(0xFF63B58A)
     )
     val warning: ColorProvider = DayNightColorProvider(
-        day = Color(0xFFE5A446),
-        night = Color(0xFFF2BC6B)
+        day = Color(0xFFE8AF58),
+        night = Color(0xFFE8AF58)
     )
     val danger: ColorProvider = DayNightColorProvider(
-        day = Color(0xFFE06D6D),
-        night = Color(0xFFF08A8A)
+        day = Color(0xFFE47777),
+        night = Color(0xFFE47777)
+    )
+
+    val ongoing: ColorProvider = DayNightColorProvider(
+        day = Color(0xFFA99AD8),
+        night = Color(0xFFA99AD8)
+    )
+    val muted: ColorProvider = DayNightColorProvider(
+        day = Color(0xFF8A94A6),
+        night = Color(0xFF8A94A6)
     )
 
     fun priorityColor(priority: TaskPriority): ColorProvider = when (priority) {
@@ -160,5 +170,13 @@ object WidgetPalette {
         TaskPriority.MEDIUM -> accent
         TaskPriority.HIGH -> warning
         TaskPriority.URGENT -> danger
+    }
+
+    fun statusColor(status: TaskStatus): ColorProvider = when (status) {
+        TaskStatus.PENDING -> accent
+        TaskStatus.ONGOING -> ongoing
+        TaskStatus.COMPLETED -> success
+        TaskStatus.OVERDUE -> danger
+        TaskStatus.CANCELLED -> muted
     }
 }

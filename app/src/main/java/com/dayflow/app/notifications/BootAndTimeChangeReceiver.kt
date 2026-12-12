@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.dayflow.app.data.repository.TaskRepository
+import com.dayflow.app.focus.FocusTimerManager
 import com.dayflow.app.widget.WidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,7 @@ class BootAndTimeChangeReceiver : BroadcastReceiver() {
     @Inject lateinit var taskRepository: TaskRepository
     @Inject lateinit var summaryWorkScheduler: SummaryWorkScheduler
     @Inject lateinit var widgetUpdater: WidgetUpdater
+    @Inject lateinit var focusTimerManager: FocusTimerManager
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
@@ -40,6 +42,7 @@ class BootAndTimeChangeReceiver : BroadcastReceiver() {
                 reminderScheduler.restoreAllFutureReminders()
                 summaryWorkScheduler.rescheduleAll()
                 widgetUpdater.refreshAllWidgets()
+                focusTimerManager.restoreFromPersistence()
             } catch (e: Exception) {
                 Log.e(ReminderScheduler.TAG, "Error handling $action", e)
             } finally {

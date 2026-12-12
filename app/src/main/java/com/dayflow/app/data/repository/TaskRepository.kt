@@ -30,6 +30,10 @@ data class ReminderDraft(
     val isEnabled: Boolean = true
 )
 
+data class DeletedTaskSnapshot(
+    val details: TaskWithDetails
+)
+
 @Singleton
 class TaskRepository @Inject constructor(
     private val database: DayflowDatabase,
@@ -311,11 +315,42 @@ class TaskRepository @Inject constructor(
     }
 
     suspend fun deleteTask(taskId: Long) {
-        val existing = reminderDao.getRemindersForTask(taskId)
+        deleteTaskWithSnapshot(taskId)
+    }
+
+    suspend fun deleteTaskWithSnapshot(taskId: Long): DeletedTaskSnapshot? {
+        val snapshot = taskDao.getTaskWithDetailsById(taskId) ?: return null
         reminderScheduler.cancelRemindersForTask(taskId)
-        existing.forEach { notificationHelper.cancelNotification(it.notificationId) }
+        snapshot.reminders.forEach { notificationHelper.cancelNotification(it.notificationId) }
         taskDao.deleteTaskById(taskId)
         widgetUpdater.refreshAllWidgetsAsync()
+        Log.i(ReminderScheduler.TAG, "Deleted taskId=$taskId title='${snapshot.task.title}' remindersCancelled=${snapshot.reminders.size}")
+        return DeletedTaskSnapshot(snapshot)
+    }
+
+    suspend fun restoreTask(snapshot: DeletedTaskSnapshot) {
+        val details = snapshot.details
+        val task = details.task
+        if (taskDao.getTaskById(task.id) != null) return
+        val now = System.currentTimeMillis()
+        val restoredTask = task.copy(updatedAt = now)
+        database.withTransaction {
+            taskDao.insertTask(restoredTask)
+            if (details.subtasks.isNotEmpty()) {
+                subtaskDao.insertSubtasks(details.subtasks)
+            }
+            if (details.reminders.isNotEmpty()) {
+                val restoredReminders = details.reminders.map { r ->
+                    r.copy(hasFired = r.hasFired || isPastReminder(r.reminderDateTime, now))
+                }
+                reminderDao.insertReminders(restoredReminders)
+            }
+        }
+        if (restoredTask.status != TaskStatus.COMPLETED && restoredTask.status != TaskStatus.CANCELLED) {
+            reminderScheduler.scheduleRemindersForTask(restoredTask.id)
+        }
+        widgetUpdater.refreshAllWidgetsAsync()
+        Log.i(ReminderScheduler.TAG, "Restored taskId=${restoredTask.id} title='${restoredTask.title}' reminders=${details.reminders.size}")
     }
 
     suspend fun toggleSubtask(subtaskId: Long, isCompleted: Boolean) {

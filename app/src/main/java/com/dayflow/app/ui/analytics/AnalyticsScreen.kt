@@ -41,8 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.core.designsystem.DangerRed
-import com.dayflow.app.core.designsystem.GlassCard
-import com.dayflow.app.core.designsystem.GlassIconButton
+import com.dayflow.app.core.designsystem.DayflowGlassCard
+import com.dayflow.app.core.designsystem.DayflowGlassIconButton
+import com.dayflow.app.core.designsystem.DayflowGlassSectionHeader
+import com.dayflow.app.core.designsystem.DayflowSpacing
 import com.dayflow.app.core.designsystem.SageGreen
 import com.dayflow.app.core.designsystem.SoftBlue
 import com.dayflow.app.core.designsystem.SuccessGreen
@@ -63,10 +65,10 @@ fun AnalyticsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = DayflowSpacing.lg, vertical = DayflowSpacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassIconButton(
+            DayflowGlassIconButton(
                 onClick = onBack,
                 icon = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "Back"
@@ -92,7 +94,7 @@ fun AnalyticsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    GlassCard(
+                    DayflowGlassCard(
                         modifier = Modifier.weight(1f),
                         elevated = true,
                         contentPadding = PaddingValues(16.dp)
@@ -111,7 +113,7 @@ fun AnalyticsScreen(
                         Text("Consecutive active days", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
-                    GlassCard(
+                    DayflowGlassCard(
                         modifier = Modifier.weight(1f),
                         elevated = true,
                         contentPadding = PaddingValues(16.dp)
@@ -130,7 +132,7 @@ fun AnalyticsScreen(
             }
 
             item {
-                GlassCard(contentPadding = PaddingValues(16.dp)) {
+                DayflowGlassCard(contentPadding = PaddingValues(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceAround
@@ -143,8 +145,8 @@ fun AnalyticsScreen(
             }
 
             item {
-                GlassCard(elevated = true, contentPadding = PaddingValues(16.dp)) {
-                    Text("Last 7 Days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                DayflowGlassCard(elevated = true, contentPadding = PaddingValues(16.dp)) {
+                    DayflowGlassSectionHeader(title = "Last 7 Days")
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("Completed vs scheduled tasks per day", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.height(16.dp))
@@ -201,7 +203,7 @@ fun AnalyticsScreen(
             }
 
             item {
-                GlassCard(contentPadding = PaddingValues(16.dp)) {
+                DayflowGlassCard(contentPadding = PaddingValues(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -229,8 +231,8 @@ fun AnalyticsScreen(
             }
 
             item {
-                GlassCard(contentPadding = PaddingValues(16.dp)) {
-                    Text("Category Distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                DayflowGlassCard(contentPadding = PaddingValues(16.dp)) {
+                    DayflowGlassSectionHeader(title = "Category Distribution")
                     Spacer(modifier = Modifier.height(10.dp))
                     if (state.categoryDistribution.isEmpty()) {
                         Text("No task data recorded yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -272,8 +274,8 @@ fun AnalyticsScreen(
             }
 
             item {
-                GlassCard(contentPadding = PaddingValues(16.dp)) {
-                    Text("Most Productive Days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                DayflowGlassCard(contentPadding = PaddingValues(16.dp)) {
+                    DayflowGlassSectionHeader(title = "Most Productive Days")
                     Spacer(modifier = Modifier.height(8.dp))
                     state.mostProductiveDays.take(4).forEachIndexed { idx, stat ->
                         Row(

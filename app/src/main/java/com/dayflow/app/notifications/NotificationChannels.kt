@@ -8,6 +8,7 @@ object NotificationChannels {
     const val CHANNEL_REMINDERS = "dayflow_reminders"
     const val CHANNEL_OVERDUE = "dayflow_overdue"
     const val CHANNEL_SUMMARIES = "dayflow_summaries"
+    const val CHANNEL_FOCUS = "dayflow_focus"
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -18,6 +19,14 @@ object NotificationChannels {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Scheduled reminders for your tasks and events"
+                enableVibration(true)
+            },
+            NotificationChannel(
+                CHANNEL_FOCUS,
+                "Focus Mode Timer",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alerts when a Focus Mode session finishes"
                 enableVibration(true)
             },
             NotificationChannel(

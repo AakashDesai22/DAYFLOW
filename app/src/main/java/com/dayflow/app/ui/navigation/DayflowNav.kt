@@ -1,6 +1,7 @@
 package com.dayflow.app.ui.navigation
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -24,7 +26,14 @@ import androidx.compose.material.icons.rounded.NoteAlt
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +46,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,10 +57,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dayflow.app.core.designsystem.DayflowElevation
 import com.dayflow.app.core.designsystem.DayflowGlassBackground
+import com.dayflow.app.core.designsystem.DayflowGlassNavigationBar
+import com.dayflow.app.core.designsystem.DayflowMotion
 import com.dayflow.app.core.designsystem.DayflowTheme
 import com.dayflow.app.core.designsystem.GlassNavItem
-import com.dayflow.app.core.designsystem.GlassNavigationBar
 import com.dayflow.app.core.designsystem.LocalDayflowColors
 import com.dayflow.app.core.util.PermissionHelper
 import com.dayflow.app.domain.model.TaskWithDetails
@@ -122,7 +134,9 @@ fun DayflowApp(
     ) { }
 
     LaunchedEffect(Unit) {
-        if (!PermissionHelper.hasNotificationPermission(context)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !PermissionHelper.hasNotificationPermission(context)
+        ) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -130,7 +144,8 @@ fun DayflowApp(
     LaunchedEffect(launchRequest.requestKey) {
         if (launchRequest.requestKey == 0L) return@LaunchedEffect
         launchRequest.openTab?.let { tabRoute ->
-            navController.navigate(tabRoute) {
+            val targetRoute = if (tabRoute == ExtraRoutes.FOCUS) ExtraRoutes.focusRoute() else tabRoute
+            navController.navigate(targetRoute) {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
@@ -155,6 +170,22 @@ fun DayflowApp(
     val navItems = remember {
         BottomNavTab.entries.map { GlassNavItem(it.route, it.label, it.icon) }
     }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(Unit) {
+        mainViewModel.undoDeleteEvents.collect { snapshot ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "Deleted \"${snapshot.details.task.title}\"",
+                actionLabel = "Undo",
+                withDismissAction = true,
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                mainViewModel.restoreDeletedTask(snapshot)
+            }
+        }
+    }
 
     DayflowTheme(themeMode = appState.themeMode) {
         val ext = LocalDayflowColors.current
@@ -176,7 +207,7 @@ fun DayflowApp(
                 NavHost(
                     navController = navController,
                     startDestination = BottomNavTab.HOME.route,
-                    enterTransition = { fadeIn(animationSpec = tween(220)) },
+                    enterTransition = { fadeIn(animationSpec = tween(DayflowMotion.navTransitionMs)) },
                     exitTransition = { fadeOut(animationSpec = tween(180)) },
                     modifier = Modifier.weight(1f)
                 ) {
@@ -190,6 +221,7 @@ fun DayflowApp(
                             },
                             onOpenSearch = { showSearchSheet = true },
                             onOpenTask = { details -> detailTaskId = details.task.id },
+                            onDeleteTask = mainViewModel::deleteTask,
                             onOpenAnalytics = { navController.navigate(ExtraRoutes.ANALYTICS) },
                             onOpenFocus = { navController.navigate(ExtraRoutes.focusRoute()) },
                             onOpenCalendarOverdue = {
@@ -217,6 +249,7 @@ fun DayflowApp(
                     composable(BottomNavTab.TASKS.route) {
                         TasksScreen(
                             onOpenTask = { details -> detailTaskId = details.task.id },
+                            onDeleteTask = mainViewModel::deleteTask,
                             onCreateTask = {
                                 editingTask = null
                                 editorInitialDate = LocalDate.now()
@@ -275,16 +308,16 @@ fun DayflowApp(
                         showTaskEditor = true
                     },
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    border = BorderStroke(1.dp, ext.cardBorder),
+                    color = ext.glassElevated,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    border = BorderStroke(1.2.dp, ext.cardBorder),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
                         .padding(end = 20.dp, bottom = 92.dp)
                         .size(56.dp)
                         .shadow(
-                            elevation = 10.dp,
+                            elevation = DayflowElevation.floatingNav,
                             shape = CircleShape,
                             ambientColor = Color.Black.copy(alpha = 0.25f)
                         )
@@ -294,7 +327,7 @@ fun DayflowApp(
                     }
                 }
 
-                GlassNavigationBar(
+                DayflowGlassNavigationBar(
                     items = navItems,
                     selectedRoute = currentRoute,
                     onSelect = { route ->
@@ -308,6 +341,43 @@ fun DayflowApp(
                     },
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = if (isTopLevelTab) 156.dp else 18.dp)
+            ) { data ->
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = ext.glassElevated,
+                    border = BorderStroke(1.dp, ext.cardBorder),
+                    shadowElevation = DayflowElevation.floatingNav
+                ) {
+                    Snackbar(
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        action = {
+                            data.visuals.actionLabel?.let { label ->
+                                TextButton(onClick = { data.performAction() }) {
+                                    Text(
+                                        text = label,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = data.visuals.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
             }
         }
 

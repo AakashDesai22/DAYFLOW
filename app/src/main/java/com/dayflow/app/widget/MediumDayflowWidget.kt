@@ -140,6 +140,14 @@ private fun MediumWidgetContent(context: Context, snapshot: WidgetSnapshot) {
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.Vertical.CenterVertically
                         ) {
+                            Box(
+                                modifier = GlanceModifier
+                                    .width(3.dp)
+                                    .height(22.dp)
+                                    .cornerRadius(2.dp)
+                                    .background(WidgetPalette.statusColor(task.status))
+                            ) {}
+                            Spacer(modifier = GlanceModifier.width(6.dp))
                             CheckBox(
                                 checked = isDone,
                                 onCheckedChange = toggleTaskAction(task.id)
@@ -164,13 +172,21 @@ private fun MediumWidgetContent(context: Context, snapshot: WidgetSnapshot) {
                                     Text(
                                         text = DateTimeUtils.formatTime(it),
                                         style = TextStyle(
-                                            color = WidgetPalette.textSecondary,
+                                            color = if (task.status == TaskStatus.OVERDUE) WidgetPalette.danger else WidgetPalette.textSecondary,
                                             fontSize = 10.sp
                                         ),
                                         maxLines = 1
                                     )
                                 }
                             }
+                            Spacer(modifier = GlanceModifier.width(6.dp))
+                            Box(
+                                modifier = GlanceModifier
+                                    .width(7.dp)
+                                    .height(7.dp)
+                                    .cornerRadius(3.5.dp)
+                                    .background(WidgetPalette.priorityColor(task.priority))
+                            ) {}
                         }
                     }
                 }

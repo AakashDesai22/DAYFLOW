@@ -1,9 +1,55 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#202A44"
-        android:pathData="M0,0h108v108h-108z" />
+
+    <!-- Deep Navy base gradient matching DAYFLOW icon -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="10"
+                android:startY="10"
+                android:endX="98"
+                android:endY="98">
+                <item android:offset="0" android:color="#2E4A80" />
+                <item android:offset="0.52" android:color="#202A44" />
+                <item android:offset="1" android:color="#141C33" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top-left icy-blue ambient highlight -->
+    <path android:pathData="M0,0 L62,0 C48,20 26,38 0,48 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="48"
+                android:endY="42">
+                <item android:offset="0" android:color="#AEE8F8" />
+                <item android:offset="0.65" android:color="#5583A9D5" />
+                <item android:offset="1" android:color="#00202A44" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bottom-right soft mint glow -->
+    <path android:pathData="M108,58 C92,70 76,88 64,108 L108,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="108"
+                android:startY="108"
+                android:endX="64"
+                android:endY="68">
+                <item android:offset="0" android:color="#8CE6C8" />
+                <item android:offset="0.6" android:color="#4D86A995" />
+                <item android:offset="1" android:color="#00202A44" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

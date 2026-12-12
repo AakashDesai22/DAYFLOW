@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.dayflow.app.data.repository.CategoryRepository
 import com.dayflow.app.data.repository.TaskRepository
+import com.dayflow.app.focus.FocusTimerManager
 import com.dayflow.app.notifications.NotificationChannels
 import com.dayflow.app.notifications.ReminderScheduler
 import com.dayflow.app.notifications.SummaryWorkScheduler
@@ -25,6 +26,7 @@ class DayflowApplication : Application(), Configuration.Provider {
     @Inject lateinit var reminderScheduler: ReminderScheduler
     @Inject lateinit var summaryWorkScheduler: SummaryWorkScheduler
     @Inject lateinit var widgetUpdater: WidgetUpdater
+    @Inject lateinit var focusTimerManager: FocusTimerManager
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -42,6 +44,7 @@ class DayflowApplication : Application(), Configuration.Provider {
             reminderScheduler.restoreAllFutureReminders()
             summaryWorkScheduler.rescheduleAll()
             widgetUpdater.refreshAllWidgets()
+            focusTimerManager.restoreFromPersistence()
         }
     }
 }

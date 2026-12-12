@@ -7,6 +7,7 @@ import com.dayflow.app.data.local.entity.NoteEntity
 import com.dayflow.app.data.local.entity.TaskEntity
 import com.dayflow.app.data.preferences.UserPreferencesDataStore
 import com.dayflow.app.data.repository.CategoryRepository
+import com.dayflow.app.data.repository.DeletedTaskSnapshot
 import com.dayflow.app.data.repository.NoteRepository
 import com.dayflow.app.data.repository.ReminderDraft
 import com.dayflow.app.data.repository.TaskRepository
@@ -16,9 +17,12 @@ import com.dayflow.app.domain.model.ThemeMode
 import com.dayflow.app.focus.FocusTimerManager
 import com.dayflow.app.focus.FocusTimerState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -92,8 +96,28 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { taskRepository.duplicateTask(taskId) }
     }
 
+    private val deletingTaskIds = mutableSetOf<Long>()
+    private val _undoDeleteEvents = Channel<DeletedTaskSnapshot>(Channel.BUFFERED)
+    val undoDeleteEvents: Flow<DeletedTaskSnapshot> = _undoDeleteEvents.receiveAsFlow()
+
     fun deleteTask(taskId: Long) {
-        viewModelScope.launch { taskRepository.deleteTask(taskId) }
+        if (!deletingTaskIds.add(taskId)) return
+        viewModelScope.launch {
+            try {
+                val snapshot = taskRepository.deleteTaskWithSnapshot(taskId)
+                if (snapshot != null) {
+                    _undoDeleteEvents.send(snapshot)
+                }
+            } finally {
+                deletingTaskIds.remove(taskId)
+            }
+        }
+    }
+
+    fun restoreDeletedTask(snapshot: DeletedTaskSnapshot) {
+        viewModelScope.launch {
+            taskRepository.restoreTask(snapshot)
+        }
     }
 
     fun toggleFocusPauseResume() {

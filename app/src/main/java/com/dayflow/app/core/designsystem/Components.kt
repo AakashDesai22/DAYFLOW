@@ -1,10 +1,8 @@
 package com.dayflow.app.core.designsystem
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +32,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.dayflow.app.domain.model.TaskWithDetails
 
 fun categoryIcon(iconName: String): ImageVector = when (iconName) {
     "person" -> Icons.Rounded.Person
@@ -47,21 +44,6 @@ fun categoryIcon(iconName: String): ImageVector = when (iconName) {
 }
 
 @Composable
-fun DayflowCard(
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    containerColor: Color? = null,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    GlassCard(
-        modifier = modifier,
-        onClick = onClick,
-        tintColor = containerColor,
-        content = content
-    )
-}
-
-@Composable
 fun StatusBadge(
     label: String,
     color: Color,
@@ -69,7 +51,7 @@ fun StatusBadge(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(9.dp),
+        shape = RoundedCornerShape(DayflowRadius.xs),
         color = color.copy(alpha = 0.16f)
     ) {
         Text(
@@ -84,23 +66,6 @@ fun StatusBadge(
 }
 
 @Composable
-fun TaskListItemCard(
-    details: TaskWithDetails,
-    onToggleComplete: () -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    showDate: Boolean = false
-) {
-    GlassTaskCard(
-        details = details,
-        onToggleComplete = onToggleComplete,
-        onClick = onClick,
-        modifier = modifier,
-        showDate = showDate
-    )
-}
-
-@Composable
 fun EmptyStateCard(
     icon: ImageVector,
     title: String,
@@ -109,9 +74,9 @@ fun EmptyStateCard(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    GlassCard(
+    DayflowGlassCard(
         modifier = modifier,
-        contentPadding = PaddingValues(24.dp)
+        contentPadding = PaddingValues(DayflowSpacing.xxl)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -147,17 +112,11 @@ fun EmptyStateCard(
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(modifier = Modifier.height(14.dp))
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable(onClick = onAction)
+                DayflowGlassButton(
+                    onClick = onAction,
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                 ) {
-                    Text(
-                        text = actionLabel,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
+                    Text(actionLabel)
                 }
             }
         }
